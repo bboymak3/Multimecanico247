@@ -5,13 +5,23 @@ Corre en un Cloudflare Worker con la base D1 `generico_db` (todas las tablas con
 
 Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 
-## Fase 1 (este código)
+## Fase 1: acceso y equipo
 
 - Administrador general (`/admin/`): crea invitaciones para que un técnico registre su negocio, y activa o suspende negocios.
 - Registro solo con invitación (`/registro/?inv=…`): datos del negocio, link propio (`slug`) y datos del dueño.
 - Panel del negocio (`/n/<slug>/`): sus tres links, el equipo (invitar técnicos u operadores, activar o desactivar, marcar quién cuenta como técnico) y los datos del negocio.
 - Regla de asignación: 1 técnico activo → automática; 2 o más → manual; 0 → sin asignar (se usa desde la fase 2).
-- App de técnicos (`/n/<slug>/tecnicos/`) y Orden Express (`/n/<slug>/orden-express/`): pantallas iniciales; las órdenes llegan en las fases 2 a 4.
+- Orden Express (`/n/<slug>/orden-express/`): pantalla inicial; el formulario para clientes llega en la fase 3.
+
+## Fase 2: clientes, vehículos y órdenes
+
+- Panel con pestañas **Órdenes**, **Clientes** y **Mi negocio**.
+- Orden nueva: el cliente se reconoce por celular dentro del negocio (no se duplica) y el vehículo por patente (normalizada, única por negocio).
+- Numeración correlativa por negocio, reservada de forma atómica (`gp_contadores`, `UNIQUE(negocio_id, numero)`).
+- Regla de asignación aplicada al crear: 1 técnico activo → se asigna solo; 2 o más → queda en "Sin asignar" para elegir a mano.
+- Estados con reglas en el servidor: Sin asignar → Pendiente de visita → En camino → En el lugar → En progreso → Completada → Cerrada, más Cancelada (con motivo). El técnico solo avanza sus propias órdenes hasta Completada; cerrar y cancelar es del dueño u operador.
+- Historial de cada orden en `gp_orden_eventos`: creación, asignaciones, cambios de estado, ediciones y notas.
+- App de técnicos (`/n/<slug>/tecnicos/`): sus órdenes, el detalle, llamar, WhatsApp, cómo llegar, cambiar estado y agregar notas. Las fotos y el cierre llegan en la fase 4.
 
 ### Seguridad
 
@@ -27,12 +37,14 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 
 ```
 migrations/0001_acceso.sql   tablas gp_ de negocios, usuarios, sesiones, invitaciones, config y auditoría
+migrations/0002_nucleo.sql   tablas gp_ de clientes, vehículos, contadores, órdenes y eventos de orden
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
-src/routes/                  auth, registro, invitaciones, negocio, admin
+src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes
 public/_p/                   pantallas (solo se sirven a través de las rutas del Worker)
 public/static/               CSS y JS de las pantallas
-test/e2e.mjs                 prueba de punta a punta contra wrangler dev
+test/e2e.mjs                 prueba de punta a punta de la fase 1 contra wrangler dev
+test/e2e-fase2.mjs           prueba de punta a punta de clientes, vehículos y órdenes
 ```
 
 ## Desarrollo local
@@ -47,6 +59,7 @@ Para probar se necesita una invitación de administrador general en la base loca
 
 ```sh
 BASE=http://127.0.0.1:8787 SA_TOKEN=<token> node test/e2e.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase2.mjs
 ```
 
 ## Despliegue

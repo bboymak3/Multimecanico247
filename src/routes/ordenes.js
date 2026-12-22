@@ -1,0 +1,325 @@
+// Órdenes de trabajo: creación con numeración por negocio, regla de asignación, estados e historial.
+import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
+import { validar } from '../lib/validar.js';
+import { exigirSesion } from '../lib/auth.js';
+import { reglaAsignacion } from './negocio.js';
+import { PERSONAL, datosCliente, datosVehiculo, clienteDelNegocio, obtenerOCrearCliente, obtenerOCrearVehiculo } from './clientes.js';
+
+export const ESTADOS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
+const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
+
+// Estados siguientes permitidos. "asignada" y "recibida" se alcanzan asignando o quitando el técnico.
+const SIGUIENTES = {
+  recibida: ['cancelada'],
+  asignada: ['en_camino', 'en_sitio', 'cancelada'],
+  en_camino: ['en_sitio', 'asignada', 'cancelada'],
+  en_sitio: ['en_progreso', 'cancelada'],
+  en_progreso: ['completada', 'cancelada'],
+  completada: ['cerrada', 'en_progreso'],
+  cerrada: [],
+  cancelada: [],
+};
+
+// Lo que puede hacer el técnico asignado en su propia orden.
+const SIGUIENTES_TECNICO = {
+  asignada: ['en_camino', 'en_sitio'],
+  en_camino: ['en_sitio'],
+  en_sitio: ['en_progreso'],
+  en_progreso: ['completada'],
+};
+
+// Se puede cambiar o quitar el técnico mientras no haya empezado el trabajo.
+const PUEDE_QUITAR_TECNICO = ['asignada', 'en_camino'];
+const PUEDE_CAMBIAR_TECNICO = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso'];
+
+const esPersonal = (s) => PERSONAL.includes(s.usuario.rol);
+
+export function siguientesPara(s, orden) {
+  if (esPersonal(s)) return SIGUIENTES[orden.estado] || [];
+  if (orden.tecnico_id === s.usuario.id) return SIGUIENTES_TECNICO[orden.estado] || [];
+  return [];
+}
+
+async function tecnicoValido(env, negocioId, id) {
+  const t = await env.DB.prepare(
+    'SELECT id, nombre FROM gp_usuarios WHERE id = ? AND negocio_id = ? AND activo = 1 AND es_tecnico = 1'
+  )
+    .bind(id, negocioId)
+    .first();
+  if (!t) throw new HttpError(400, 'Ese técnico no está activo en tu negocio.', { campo: 'tecnico_id' });
+  return t;
+}
+
+async function tecnicoUnico(env, negocioId) {
+  const r = await env.DB.prepare(
+    'SELECT id, nombre FROM gp_usuarios WHERE negocio_id = ? AND activo = 1 AND es_tecnico = 1 LIMIT 2'
+  )
+    .bind(negocioId)
+    .all();
+  return r.results.length === 1 ? r.results[0] : null;
+}
+
+const SELECT_ORDEN = `
+  SELECT o.id, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
+         o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
+         c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
+         v.patente, v.marca, v.modelo, v.anio,
+         u.nombre AS tecnico_nombre
+    FROM gp_ordenes o
+    JOIN gp_clientes c ON c.id = o.cliente_id
+    LEFT JOIN gp_vehiculos v ON v.id = o.vehiculo_id
+    LEFT JOIN gp_usuarios u ON u.id = o.tecnico_id`;
+
+// Carga una orden del negocio de la sesión. El técnico solo ve las suyas.
+async function ordenVisible(env, s, id) {
+  const o = await env.DB.prepare(`${SELECT_ORDEN} WHERE o.id = ? AND o.negocio_id = ?`)
+    .bind(validar.entero(id, 'la orden'), s.negocio.id)
+    .first();
+  if (!o || (!esPersonal(s) && o.tecnico_id !== s.usuario.id)) throw new HttpError(404, 'Orden no encontrada.');
+  return o;
+}
+
+function evento(env, negocioId, ordenId, usuarioId, tipo, { de = null, a = null, detalle = null } = {}) {
+  return env.DB.prepare(
+    'INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).bind(negocioId, ordenId, usuarioId, tipo, de, a, detalle);
+}
+
+export async function crear(request, env) {
+  const s = await exigirSesion(env, request, PERSONAL);
+  const negocioId = s.negocio.id;
+  const d = await leerJson(request);
+
+  const problema = validar.texto(d.problema, 'el problema o servicio', { min: 3, max: 2000 });
+  const campos = {
+    direccion: validar.texto(d.direccion, 'la dirección', { max: 160, opcional: true }),
+    comuna: validar.texto(d.comuna, 'la comuna', { max: 60, opcional: true }),
+    fecha_programada: validar.fechaHora(d.fecha_programada, 'la fecha programada'),
+    monto_estimado: validar.monto(d.monto_estimado, 'el monto estimado'),
+    notas: validar.texto(d.notas, 'las notas', { max: 2000, opcional: true }),
+  };
+  const tecnicoPedido = validar.idOpcional(d.tecnico_id, 'tecnico_id');
+
+  // Se valida todo antes de escribir nada.
+  const clienteId = validar.idOpcional(d.cliente_id, 'cliente_id');
+  const datosC = clienteId ? null : datosCliente(d.cliente || {});
+  const vehiculoId = validar.idOpcional(d.vehiculo_id, 'vehiculo_id');
+  const hayVehiculo = !vehiculoId && d.vehiculo && String(d.vehiculo.patente || '').trim() !== '';
+  const datosV = hayVehiculo ? datosVehiculo(d.vehiculo) : null;
+
+  let tecnico = null;
+  if (tecnicoPedido) tecnico = await tecnicoValido(env, negocioId, tecnicoPedido);
+  else if ((await reglaAsignacion(env, negocioId)).modo === 'automatica') tecnico = await tecnicoUnico(env, negocioId);
+
+  const cliente = clienteId ? await clienteDelNegocio(env, negocioId, clienteId) : await obtenerOCrearCliente(env, negocioId, datosC);
+
+  let vehiculo = null;
+  if (vehiculoId) {
+    vehiculo = await env.DB.prepare('SELECT id FROM gp_vehiculos WHERE id = ? AND negocio_id = ?').bind(vehiculoId, negocioId).first();
+    if (!vehiculo) throw new HttpError(400, 'Ese vehículo no es de tu negocio.', { campo: 'vehiculo_id' });
+  } else if (datosV) {
+    vehiculo = await obtenerOCrearVehiculo(env, negocioId, cliente.id, datosV);
+  }
+
+  const estado = tecnico ? 'asignada' : 'recibida';
+  const idNueva = `(SELECT id FROM gp_ordenes WHERE negocio_id = ${Number(negocioId)} AND numero = (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ${Number(negocioId)}))`;
+  const lote = [
+    // Reserva atómica del siguiente número del negocio.
+    env.DB.prepare(
+      `INSERT INTO gp_contadores (negocio_id, ultimo_numero) VALUES (?, 1)
+       ON CONFLICT(negocio_id) DO UPDATE SET ultimo_numero = ultimo_numero + 1`
+    ).bind(negocioId),
+    env.DB.prepare(
+      `INSERT INTO gp_ordenes (negocio_id, numero, cliente_id, vehiculo_id, tecnico_id, estado, origen, problema, direccion, comuna,
+                               fecha_programada, monto_estimado, notas, creado_por)
+       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, 'panel', ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id, numero, estado`
+    ).bind(
+      negocioId, negocioId, cliente.id, vehiculo ? vehiculo.id : null, tecnico ? tecnico.id : null, estado, problema,
+      campos.direccion || cliente.direccion || null, campos.comuna || cliente.comuna || null,
+      campos.fecha_programada, campos.monto_estimado, campos.notas, s.usuario.id
+    ),
+    env.DB.prepare(
+      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, a_estado) VALUES (?, ${idNueva}, ?, 'creada', 'recibida')`
+    ).bind(negocioId, s.usuario.id),
+  ];
+  if (tecnico) {
+    lote.push(
+      env.DB.prepare(
+        `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
+         VALUES (?, ${idNueva}, ?, 'asignada', 'recibida', 'asignada', ?)`
+      ).bind(negocioId, s.usuario.id, tecnicoPedido ? `Asignada a ${tecnico.nombre}` : `Asignada sola a ${tecnico.nombre} (único técnico activo)`)
+    );
+  }
+  const res = await env.DB.batch(lote);
+  const orden = res[1].results[0];
+  return json({ ok: true, orden: { ...orden, tecnico_nombre: tecnico ? tecnico.nombre : null, cliente_nuevo: !!cliente.nuevo } }, 201);
+}
+
+export async function listar(request, env) {
+  const s = await exigirSesion(env, request);
+  if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
+  const p = new URL(request.url).searchParams;
+  const filtro = p.get('estado') || 'abiertas';
+  const q = (p.get('q') || '').trim().slice(0, 60);
+  const soloMias = !esPersonal(s) || p.get('mias') === '1';
+
+  const where = ['o.negocio_id = ?'];
+  const args = [s.negocio.id];
+  if (filtro === 'abiertas') where.push(`o.estado IN (${ABIERTAS.map(() => '?').join(',')})`), args.push(...ABIERTAS);
+  else if (filtro === 'sin_asignar') where.push("o.estado = 'recibida'");
+  else if (filtro !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(filtro, ESTADOS, 'el estado'));
+  if (soloMias) where.push('o.tecnico_id = ?'), args.push(s.usuario.id);
+  else if (p.get('tecnico_id')) where.push('o.tecnico_id = ?'), args.push(validar.entero(p.get('tecnico_id'), 'el técnico'));
+  if (q) {
+    const num = /^#?\d{1,7}$/.test(q) ? Number(q.replace('#', '')) : -1;
+    const digitos = q.replace(/\D/g, '');
+    const patente = q.toUpperCase().replace(/[\s.·-]/g, '');
+    where.push(`(o.numero = ? OR instr(lower(c.nombre), lower(?)) > 0 OR (? <> '' AND instr(c.telefono, ?) > 0) OR (? <> '' AND instr(v.patente, ?) > 0))`);
+    const dg = digitos.length >= 3 ? digitos : '';
+    const pt = patente.length >= 3 ? patente : '';
+    args.push(num, q, dg, dg, pt, pt);
+  }
+  const filas = await env.DB.prepare(`${SELECT_ORDEN} WHERE ${where.join(' AND ')} ORDER BY o.id DESC LIMIT 200`)
+    .bind(...args)
+    .all();
+  return json({ ok: true, ordenes: filas.results });
+}
+
+// Conteo por estado para la bandeja del panel.
+export async function resumen(request, env) {
+  const s = await exigirSesion(env, request, PERSONAL);
+  const r = await env.DB.prepare('SELECT estado, COUNT(*) AS n FROM gp_ordenes WHERE negocio_id = ? GROUP BY estado')
+    .bind(s.negocio.id)
+    .all();
+  const conteo = Object.fromEntries(ESTADOS.map((e) => [e, 0]));
+  for (const f of r.results) conteo[f.estado] = f.n;
+  return json({ ok: true, conteo, asignacion: await reglaAsignacion(env, s.negocio.id) });
+}
+
+export async function ver(request, env, id) {
+  const s = await exigirSesion(env, request);
+  if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
+  const o = await ordenVisible(env, s, id);
+  const ev = await env.DB.prepare(
+    `SELECT e.id, e.tipo, e.de_estado, e.a_estado, e.detalle, e.creado_en, u.nombre AS usuario_nombre
+       FROM gp_orden_eventos e LEFT JOIN gp_usuarios u ON u.id = e.usuario_id
+      WHERE e.orden_id = ? AND e.negocio_id = ? ORDER BY e.id`
+  )
+    .bind(o.id, s.negocio.id)
+    .all();
+  let tecnicos = [];
+  if (esPersonal(s)) {
+    tecnicos = (await env.DB.prepare(
+      'SELECT id, nombre FROM gp_usuarios WHERE negocio_id = ? AND activo = 1 AND es_tecnico = 1 ORDER BY nombre'
+    ).bind(s.negocio.id).all()).results;
+  }
+  return json({
+    ok: true,
+    orden: o,
+    eventos: ev.results,
+    siguientes: siguientesPara(s, o),
+    puede_asignar: esPersonal(s) && PUEDE_CAMBIAR_TECNICO.includes(o.estado),
+    puede_quitar_tecnico: esPersonal(s) && PUEDE_QUITAR_TECNICO.includes(o.estado),
+    puede_editar: esPersonal(s) && !['cerrada', 'cancelada'].includes(o.estado),
+    tecnicos,
+  });
+}
+
+export async function actualizar(request, env, id) {
+  const s = await exigirSesion(env, request, PERSONAL);
+  const o = await ordenVisible(env, s, id);
+  if (['cerrada', 'cancelada'].includes(o.estado)) throw new HttpError(409, 'Esta orden ya está cerrada o cancelada.');
+  const d = await leerJson(request);
+  // Solo se cambian los campos que vienen; el resto queda como estaba.
+  const reglas = {
+    problema: (v) => validar.texto(v, 'el problema o servicio', { min: 3, max: 2000 }),
+    direccion: (v) => validar.texto(v, 'la dirección', { max: 160, opcional: true }),
+    comuna: (v) => validar.texto(v, 'la comuna', { max: 60, opcional: true }),
+    fecha_programada: (v) => validar.fechaHora(v, 'la fecha programada'),
+    monto_estimado: (v) => validar.monto(v, 'el monto estimado'),
+    notas: (v) => validar.texto(v, 'las notas', { max: 2000, opcional: true }),
+  };
+  const c = {};
+  for (const [k, f] of Object.entries(reglas)) c[k] = Object.prototype.hasOwnProperty.call(d, k) ? f(d[k]) : o[k];
+  const cambios = Object.keys(c).filter((k) => (c[k] ?? null) !== (o[k] ?? null));
+  if (!cambios.length) return json({ ok: true, cambios: [] });
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE gp_ordenes SET problema = ?, direccion = ?, comuna = ?, fecha_programada = ?, monto_estimado = ?, notas = ?, actualizado_en = ?
+        WHERE id = ? AND negocio_id = ?`
+    ).bind(c.problema, c.direccion, c.comuna, c.fecha_programada, c.monto_estimado, c.notas, ahoraIso(), o.id, s.negocio.id),
+    evento(env, s.negocio.id, o.id, s.usuario.id, 'edicion', { detalle: `Cambió: ${cambios.join(', ')}` }),
+  ]);
+  return json({ ok: true, cambios });
+}
+
+export async function cambiarEstado(request, env, id) {
+  const s = await exigirSesion(env, request);
+  if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
+  const o = await ordenVisible(env, s, id);
+  const d = await leerJson(request);
+  const a = validar.enumeracion(d.estado, ESTADOS, 'el estado');
+  const nota = validar.texto(d.nota, 'la nota', { max: 1000, opcional: true });
+  if (!siguientesPara(s, o).includes(a)) {
+    throw new HttpError(409, 'Ese cambio de estado no está permitido desde el estado actual.', { campo: 'estado' });
+  }
+  if (a === 'cancelada' && !nota) throw new HttpError(400, 'Escribe el motivo de la cancelación.', { campo: 'nota' });
+  const ahora = ahoraIso();
+  const cerrada = ['cerrada', 'cancelada'].includes(a) ? ahora : null;
+  const res = await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE gp_ordenes SET estado = ?, actualizado_en = ?, cerrada_en = ? WHERE id = ? AND negocio_id = ? AND estado = ?'
+    ).bind(a, ahora, cerrada, o.id, s.negocio.id, o.estado),
+    env.DB.prepare(
+      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
+       SELECT ?, ?, ?, 'estado', ?, ?, ? WHERE changes() > 0`
+    ).bind(s.negocio.id, o.id, s.usuario.id, o.estado, a, nota),
+  ]);
+  if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
+  return json({ ok: true, estado: a });
+}
+
+export async function asignar(request, env, id) {
+  const s = await exigirSesion(env, request, PERSONAL);
+  const o = await ordenVisible(env, s, id);
+  const d = await leerJson(request);
+  const tecnicoId = validar.idOpcional(d.tecnico_id, 'tecnico_id');
+  const ahora = ahoraIso();
+  let nuevoEstado;
+  let detalle;
+  if (tecnicoId) {
+    if (!PUEDE_CAMBIAR_TECNICO.includes(o.estado)) throw new HttpError(409, 'Ya no se puede cambiar el técnico de esta orden.');
+    if (tecnicoId === o.tecnico_id) return json({ ok: true, estado: o.estado });
+    const t = await tecnicoValido(env, s.negocio.id, tecnicoId);
+    nuevoEstado = o.estado === 'recibida' ? 'asignada' : o.estado;
+    detalle = o.tecnico_nombre ? `Cambió de ${o.tecnico_nombre} a ${t.nombre}` : `Asignada a ${t.nombre}`;
+  } else {
+    if (!o.tecnico_id) return json({ ok: true, estado: o.estado });
+    if (!PUEDE_QUITAR_TECNICO.includes(o.estado)) throw new HttpError(409, 'El trabajo ya empezó: cambia el técnico, no lo quites.');
+    nuevoEstado = 'recibida';
+    detalle = `Se quitó a ${o.tecnico_nombre}`;
+  }
+  const res = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE gp_ordenes SET tecnico_id = ?, estado = ?, actualizado_en = ?
+        WHERE id = ? AND negocio_id = ? AND estado = ? AND tecnico_id IS ?`
+    ).bind(tecnicoId, nuevoEstado, ahora, o.id, s.negocio.id, o.estado, o.tecnico_id),
+    env.DB.prepare(
+      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
+       SELECT ?, ?, ?, 'asignada', ?, ?, ? WHERE changes() > 0`
+    ).bind(s.negocio.id, o.id, s.usuario.id, o.estado, nuevoEstado, detalle),
+  ]);
+  if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
+  return json({ ok: true, estado: nuevoEstado });
+}
+
+export async function agregarNota(request, env, id) {
+  const s = await exigirSesion(env, request);
+  if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
+  const o = await ordenVisible(env, s, id);
+  const d = await leerJson(request);
+  const texto = validar.texto(d.texto, 'la nota', { min: 1, max: 1000 });
+  await evento(env, s.negocio.id, o.id, s.usuario.id, 'nota', { detalle: texto }).run();
+  return json({ ok: true }, 201);
+}

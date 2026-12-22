@@ -10,11 +10,16 @@
 <body>
 <header class="barra"><h1 id="titulo">App de técnicos</h1><button id="salir" class="chico">Salir</button></header>
 <main class="angosto">
-  <section class="tarjeta">
-    <h2 id="hola">Hola</h2>
-    <p>Aquí verás tus órdenes asignadas, podrás cambiar su estado, subir fotos y cerrarlas. Esta parte llega en la fase 4.</p>
-    <p class="ayuda" id="detalle"></p>
+  <section id="lista">
+    <div class="cabecera"><h2 id="hola">Mis órdenes</h2><button type="button" id="recargar" class="chico">Actualizar</button></div>
+    <div class="chips">
+      <button type="button" data-filtro="abiertas" class="activa">Por hacer</button>
+      <button type="button" data-filtro="todas">Todas</button>
+    </div>
+    <div id="ordenes"></div>
+    <p class="ayuda" id="pie">Las fotos y el cierre con firma llegan en una fase siguiente.</p>
   </section>
+  <section id="detalle" class="tarjeta oculto"></section>
 </main>
 <script type="module" src="/static/tecnicos.js"></script>
 </body>

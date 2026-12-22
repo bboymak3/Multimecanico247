@@ -32,3 +32,33 @@ th { color: var(--suave); font-weight: 600; font-size: 13px; }
 .vacio { color: var(--suave); font-size: 14px; }
 .tabla-scroll { overflow-x: auto; }
 .subtitulo { margin-top: 18px; }
+
+textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; font-size: 16px; font-family: inherit; background: #fff; color: var(--texto); resize: vertical; }
+textarea:focus { outline: 2px solid var(--primario); outline-offset: 1px; }
+h3 { font-size: 15px; margin: 18px 0 2px; color: var(--texto); }
+.pestanas { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.pestanas button { border-radius: 99px; }
+.pestanas button.activa { background: var(--primario); color: #fff; border-color: var(--primario); }
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cabecera h2 { margin: 0; }
+.primario-chico { background: var(--primario); color: #fff; border-color: var(--primario); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chips button { border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.chips button.activa { border-color: var(--primario); color: var(--primario); font-weight: 600; }
+tr.clic { cursor: pointer; }
+tr.clic:hover td { background: #fafbfc; }
+.etiqueta.azul { background: #e6effc; color: #1d4ed8; }
+.etiqueta.amarilla { background: #fdf3d7; color: #92400e; }
+.datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; margin: 8px 0; }
+.datos dt { color: var(--suave); }
+.datos dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.acciones a, a.boton { display: inline-block; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--borde); background: #fff; color: var(--texto); text-decoration: none; font-size: 15px; }
+.acciones .principal { background: var(--primario); color: #fff; border-color: var(--primario); font-weight: 600; }
+.historial { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
+.historial li { padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.historial .cuando { color: var(--suave); font-size: 12px; display: block; }
+.tarjeta-orden { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+.tarjeta-orden b { font-size: 16px; }
+.tarjeta-orden .linea { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
+.filtros { margin-top: 4px; }

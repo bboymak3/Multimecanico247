@@ -1,4 +1,4 @@
-// multimecanico247 multi-negocio · Worker principal (fase 1: acceso, invitaciones, registro y equipo).
+// multimecanico247 multi-negocio · Worker principal (fase 1: acceso y equipo; fase 2: clientes, vehículos y órdenes).
 import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
 import { leerSesion, inicioPara } from './lib/auth.js';
 import * as auth from './routes/auth.js';
@@ -6,6 +6,8 @@ import * as invitaciones from './routes/invitaciones.js';
 import * as registro from './routes/registro.js';
 import * as negocio from './routes/negocio.js';
 import * as admin from './routes/admin.js';
+import * as clientes from './routes/clientes.js';
+import * as ordenes from './routes/ordenes.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -25,6 +27,24 @@ const RUTAS = [
   ['GET', '/api/v1/negocio/invitaciones', invitaciones.negocioListar],
   ['POST', '/api/v1/negocio/invitaciones', invitaciones.negocioCrear],
   ['POST', '/api/v1/negocio/invitaciones/:id/revocar', invitaciones.negocioRevocar],
+
+  ['GET', '/api/v1/clientes/buscar', clientes.buscarPorTelefono],
+  ['GET', '/api/v1/clientes', clientes.listar],
+  ['POST', '/api/v1/clientes', clientes.crear],
+  ['GET', '/api/v1/clientes/:id', clientes.ver],
+  ['PUT', '/api/v1/clientes/:id', clientes.actualizar],
+  ['POST', '/api/v1/clientes/:id/vehiculos', clientes.crearVehiculo],
+  ['GET', '/api/v1/vehiculos/buscar', clientes.buscarPatente],
+  ['PUT', '/api/v1/vehiculos/:id', clientes.actualizarVehiculo],
+
+  ['GET', '/api/v1/ordenes/resumen', ordenes.resumen],
+  ['GET', '/api/v1/ordenes', ordenes.listar],
+  ['POST', '/api/v1/ordenes', ordenes.crear],
+  ['GET', '/api/v1/ordenes/:id', ordenes.ver],
+  ['PUT', '/api/v1/ordenes/:id', ordenes.actualizar],
+  ['POST', '/api/v1/ordenes/:id/estado', ordenes.cambiarEstado],
+  ['POST', '/api/v1/ordenes/:id/asignar', ordenes.asignar],
+  ['POST', '/api/v1/ordenes/:id/notas', ordenes.agregarNota],
 
   ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
   ['POST', '/api/v1/admin/negocios/:id/estado', admin.cambiarEstado],

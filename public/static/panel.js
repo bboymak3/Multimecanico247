@@ -102,3 +102,14 @@ $('#form-negocio').addEventListener('submit', async (e) => {
   await cargarUsuarios();
   await cargarInvitaciones();
 })();
+
+// Pestañas del panel: Órdenes, Clientes y Mi negocio.
+let vistaActual = 'ordenes';
+export function mostrarVista(nombre) {
+  if (nombre === vistaActual) return;
+  vistaActual = nombre;
+  for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === nombre);
+  for (const v of ['ordenes', 'clientes', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
+  document.dispatchEvent(new CustomEvent('vista', { detail: nombre }));
+}
+for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => mostrarVista(b.dataset.vista));

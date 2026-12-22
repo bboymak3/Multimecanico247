@@ -102,6 +102,50 @@ export const validar = {
     if (!Number.isInteger(n) || n <= 0) throw new HttpError(400, `${campo} no es válido.`, { campo });
     return n;
   },
+
+  // Patente: letras y números, sin espacios ni guiones, en mayúsculas (ej. ABCD12 o AB1234).
+  patente(v, campo = 'la patente', { opcional = false } = {}) {
+    if (v === undefined || v === null || String(v).trim() === '') {
+      if (opcional) return null;
+      throw new HttpError(400, `Falta ${campo}.`, { campo: 'patente' });
+    }
+    const s = String(v).toUpperCase().replace(/[\s.·-]/g, '');
+    if (!/^[A-Z0-9]{4,8}$/.test(s)) throw new HttpError(400, `${campo} debe tener de 4 a 8 letras o números.`, { campo: 'patente' });
+    return s;
+  },
+
+  anio(v) {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const n = Number(v);
+    const max = new Date().getUTCFullYear() + 1;
+    if (!Number.isInteger(n) || n < 1950 || n > max) throw new HttpError(400, `El año debe estar entre 1950 y ${max}.`, { campo: 'anio' });
+    return n;
+  },
+
+  // Monto en pesos chilenos, sin decimales.
+  monto(v, campo = 'el monto') {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const n = Number(String(v).replace(/[$.\s]/g, ''));
+    if (!Number.isInteger(n) || n < 0 || n > 100000000) throw new HttpError(400, `${campo} no es válido.`, { campo: 'monto_estimado' });
+    return n;
+  },
+
+  // Fecha y hora local sin zona (AAAA-MM-DDTHH:MM) o solo fecha (AAAA-MM-DD).
+  fechaHora(v, campo = 'la fecha') {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const s = String(v).trim();
+    if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(s) || Number.isNaN(Date.parse(s.length === 10 ? s : s + ':00Z'))) {
+      throw new HttpError(400, `${campo} no es válida.`, { campo: 'fecha_programada' });
+    }
+    return s;
+  },
+
+  idOpcional(v, campo) {
+    if (v === undefined || v === null || v === '') return null;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n <= 0) throw new HttpError(400, `${campo} no es válido.`, { campo });
+    return n;
+  },
 };
 
 export const SLUGS_RESERVADOS = new Set([

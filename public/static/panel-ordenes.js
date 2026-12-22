@@ -1,0 +1,299 @@
+// Panel: bandeja de órdenes, orden nueva y detalle con estados, asignación, edición e historial.
+import { $, api, esc, fecha, mostrarError, datosFormulario } from './comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento } from './ordenes-comun.js';
+import { mostrarVista } from './panel.js';
+
+let tecnicos = [];
+
+// ---------- Bandeja ----------
+async function cargarResumen() {
+  const r = await api('GET', '/api/v1/ordenes/resumen');
+  const c = r.conteo;
+  const a = r.asignacion;
+  $('#aviso-regla').textContent = a.modo === 'automatica'
+    ? 'Tienes 1 técnico activo: cada orden nueva se le asigna sola.'
+    : a.modo === 'manual'
+      ? `Tienes ${a.tecnicos_activos} técnicos activos: las órdenes nuevas quedan sin asignar hasta que elijas a uno.`
+      : 'No tienes técnicos activos: las órdenes nuevas quedan sin asignar.';
+  const chips = [
+    ['sin_asignar', `Sin asignar (${c.recibida})`],
+    ['asignada', `Pendientes (${c.asignada})`],
+    ['en_camino', `En camino (${c.en_camino})`],
+    ['en_sitio', `En el lugar (${c.en_sitio})`],
+    ['en_progreso', `En progreso (${c.en_progreso})`],
+    ['completada', `Completadas (${c.completada})`],
+  ];
+  const actual = $('#f-estado').value;
+  $('#chips').innerHTML = chips
+    .map(([v, t]) => `<button type="button" data-estado="${v}" class="${v === actual ? 'activa' : ''}">${esc(t)}</button>`)
+    .join('');
+}
+
+async function cargarLista() {
+  const p = new URLSearchParams({ estado: $('#f-estado').value });
+  const q = $('#f-q').value.trim();
+  if (q) p.set('q', q);
+  const r = await api('GET', '/api/v1/ordenes?' + p);
+  const tb = $('#lista-ordenes');
+  if (!r.ordenes.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="vacio">No hay órdenes con este filtro.</td></tr>';
+    return;
+  }
+  tb.innerHTML = r.ordenes.map((o) => `
+    <tr class="clic" data-id="${o.id}">
+      <td><b>#${o.numero}</b></td>
+      <td>${esc(o.cliente_nombre)}<div class="ayuda">${esc(o.cliente_telefono)}</div></td>
+      <td>${esc(vehiculoTexto(o))}</td>
+      <td>${etiquetaEstado(o.estado)}</td>
+      <td>${esc(o.tecnico_nombre || '—')}</td>
+      <td>${esc(fechaProgramada(o.fecha_programada))}</td>
+    </tr>`).join('');
+}
+
+export async function recargar() {
+  await Promise.all([cargarResumen(), cargarLista()]);
+}
+
+$('#chips').addEventListener('click', (e) => {
+  const v = e.target.dataset && e.target.dataset.estado;
+  if (!v) return;
+  $('#f-estado').value = $('#f-estado').value === v ? 'abiertas' : v;
+  recargar();
+});
+$('#f-estado').addEventListener('change', recargar);
+let espera = null;
+$('#f-q').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargarLista, 300); });
+$('#lista-ordenes').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) abrirOrden(Number(tr.dataset.id));
+});
+
+// ---------- Orden nueva ----------
+async function cargarTecnicos() {
+  const r = await api('GET', '/api/v1/negocio/usuarios');
+  tecnicos = r.usuarios.filter((u) => u.activo && u.es_tecnico);
+  const modo = r.asignacion.modo;
+  const auto = modo === 'automatica' ? `Automático (se asigna a ${tecnicos[0] ? tecnicos[0].nombre : 'tu técnico'})` : 'Sin asignar por ahora';
+  $('#o-tecnico').innerHTML = `<option value="">${esc(auto)}</option>` +
+    tecnicos.map((t) => `<option value="${t.id}">${esc(t.nombre)}</option>`).join('');
+}
+
+export async function abrirFormulario(telefono = '') {
+  mostrarVista('ordenes');
+  const f = $('#form-orden');
+  f.reset();
+  $('#o-cliente-info').textContent = '';
+  $('#o-vehiculos').innerHTML = '';
+  $('#msg-orden').textContent = '';
+  f.classList.remove('oculto');
+  $('#detalle').classList.add('oculto');
+  await cargarTecnicos();
+  if (telefono) {
+    $('#o-telefono').value = telefono;
+    await buscarCliente();
+  }
+  $('#o-telefono').focus();
+  f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+let vehiculosCliente = [];
+async function buscarCliente() {
+  const tel = $('#o-telefono').value.trim();
+  if (tel.replace(/\D/g, '').length < 8) return;
+  const r = await api('GET', '/api/v1/clientes/buscar?telefono=' + encodeURIComponent(tel));
+  if (!r.cliente) {
+    $('#o-cliente-info').textContent = 'Cliente nuevo: se guardará con esta orden.';
+    vehiculosCliente = [];
+    $('#o-vehiculos').innerHTML = '';
+    return;
+  }
+  const c = r.cliente;
+  $('#o-nombre').value = c.nombre;
+  if (!$('#o-direccion').value) $('#o-direccion').value = c.direccion || '';
+  if (!$('#o-comuna').value) $('#o-comuna').value = c.comuna || '';
+  if (!$('#o-email').value) $('#o-email').value = c.email || '';
+  $('#o-cliente-info').textContent = `Cliente que ya tienes: ${c.nombre}.`;
+  vehiculosCliente = r.vehiculos;
+  $('#o-vehiculos').innerHTML = r.vehiculos
+    .map((v, i) => `<button type="button" data-i="${i}">${esc([v.patente, v.marca, v.modelo].filter(Boolean).join(' · '))}</button>`)
+    .join('');
+}
+
+function ponerVehiculo(v) {
+  $('#o-patente').value = v.patente || '';
+  $('#o-marca').value = v.marca || '';
+  $('#o-modelo').value = v.modelo || '';
+  $('#o-anio').value = v.anio || '';
+}
+
+$('#o-telefono').addEventListener('change', buscarCliente);
+$('#o-vehiculos').addEventListener('click', (e) => {
+  const i = e.target.dataset && e.target.dataset.i;
+  if (i === undefined) return;
+  ponerVehiculo(vehiculosCliente[Number(i)]);
+  for (const b of $('#o-vehiculos').querySelectorAll('button')) b.classList.toggle('activa', b === e.target);
+});
+$('#o-patente').addEventListener('change', async () => {
+  const p = $('#o-patente').value.trim();
+  if (p.length < 4) return;
+  const r = await api('GET', '/api/v1/vehiculos/buscar?patente=' + encodeURIComponent(p));
+  if (!r.vehiculo) return;
+  if (!$('#o-marca').value) ponerVehiculo(r.vehiculo);
+  const tel = $('#o-telefono').value.replace(/\D/g, '');
+  if (tel && !r.vehiculo.cliente_telefono.endsWith(tel.slice(-8))) {
+    $('#o-cliente-info').textContent = `Esta patente estaba con ${r.vehiculo.cliente_nombre}; pasará a este cliente.`;
+  }
+});
+$('#btn-nueva').addEventListener('click', () => abrirFormulario());
+$('#cerrar-form').addEventListener('click', () => $('#form-orden').classList.add('oculto'));
+
+$('#form-orden').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = datosFormulario(e.target);
+  const boton = e.target.querySelector('button[type=submit]');
+  boton.disabled = true;
+  try {
+    const r = await api('POST', '/api/v1/ordenes', {
+      cliente: { nombre: d.nombre, telefono: d.telefono, email: d.email, direccion: d.direccion, comuna: d.comuna },
+      vehiculo: d.patente ? { patente: d.patente, marca: d.marca, modelo: d.modelo, anio: d.anio } : null,
+      problema: d.problema,
+      direccion: d.direccion,
+      comuna: d.comuna,
+      fecha_programada: d.fecha_programada,
+      monto_estimado: d.monto_estimado,
+      tecnico_id: d.tecnico_id || null,
+      notas: d.notas,
+    });
+    e.target.classList.add('oculto');
+    $('#f-estado').value = 'abiertas';
+    await recargar();
+    await abrirOrden(r.orden.id, `Orden #${r.orden.numero} creada${r.orden.tecnico_nombre ? ` y asignada a ${r.orden.tecnico_nombre}` : ', sin asignar'}.`);
+  } catch (err) {
+    mostrarError($('#msg-orden'), err);
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+// ---------- Detalle ----------
+export async function abrirOrden(id, aviso = '') {
+  mostrarVista('ordenes');
+  const r = await api('GET', `/api/v1/ordenes/${id}`);
+  const o = r.orden;
+  const mapa = linkMapa(o.direccion, o.comuna);
+  const box = $('#detalle');
+  box.innerHTML = `
+    <div class="cabecera"><h2>Orden #${o.numero} ${etiquetaEstado(o.estado)}</h2><button type="button" class="chico" id="d-cerrar">Cerrar</button></div>
+    <p class="exito" id="d-aviso">${esc(aviso)}</p>
+    <dl class="datos">
+      <dt>Cliente</dt><dd>${esc(o.cliente_nombre)} · ${esc(o.cliente_telefono)}</dd>
+      <dt>Vehículo</dt><dd>${esc(vehiculoTexto(o))}</dd>
+      <dt>Dirección</dt><dd>${esc([o.direccion, o.comuna].filter(Boolean).join(', ') || '—')}</dd>
+      <dt>Problema</dt><dd>${esc(o.problema)}</dd>
+      <dt>Programada</dt><dd>${esc(fechaProgramada(o.fecha_programada))}</dd>
+      <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
+      <dt>Técnico</dt><dd>${esc(o.tecnico_nombre || 'Sin asignar')}</dd>
+      ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
+    </dl>
+    <div class="acciones">
+      <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp al cliente</a>
+      <a href="tel:${esc(o.cliente_telefono)}">Llamar</a>
+      ${mapa ? `<a href="${mapa}" target="_blank" rel="noopener">Ver en el mapa</a>` : ''}
+    </div>
+    ${r.puede_asignar ? `
+      <h3>Técnico</h3>
+      <div class="link-copia">
+        <select id="d-tecnico">${r.tecnicos.map((t) => `<option value="${t.id}" ${t.id === o.tecnico_id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select>
+        <button type="button" id="d-asignar">${o.tecnico_id ? 'Cambiar' : 'Asignar'}</button>
+        ${r.puede_quitar_tecnico ? '<button type="button" id="d-quitar">Quitar</button>' : ''}
+      </div>
+      ${r.tecnicos.length ? '' : '<p class="ayuda">No tienes técnicos activos. Invítalos desde Mi negocio.</p>'}` : ''}
+    ${r.siguientes.length ? `
+      <h3>Cambiar estado</h3>
+      <div class="acciones">${r.siguientes.map((s) => `<button type="button" data-estado="${s}" class="${s === 'cancelada' ? '' : 'principal'}">${esc(textoAccion(o.estado, s))}</button>`).join('')}</div>` : ''}
+    <div id="d-msg" class="error" role="alert"></div>
+    ${r.puede_editar ? `
+      <details>
+        <summary>Editar datos de la orden</summary>
+        <form id="d-editar" novalidate>
+          <label for="e-problema">Problema o servicio</label><textarea id="e-problema" name="problema" rows="3" maxlength="2000">${esc(o.problema)}</textarea>
+          <div class="fila">
+            <div><label for="e-direccion">Dirección</label><input id="e-direccion" name="direccion" maxlength="160" value="${esc(o.direccion || '')}"></div>
+            <div><label for="e-comuna">Comuna</label><input id="e-comuna" name="comuna" maxlength="60" value="${esc(o.comuna || '')}"></div>
+          </div>
+          <div class="fila">
+            <div><label for="e-fecha">Fecha y hora programada</label><input id="e-fecha" name="fecha_programada" type="datetime-local" value="${esc(o.fecha_programada && o.fecha_programada.length > 10 ? o.fecha_programada : o.fecha_programada ? o.fecha_programada + 'T09:00' : '')}"></div>
+            <div><label for="e-monto">Monto estimado (CLP)</label><input id="e-monto" name="monto_estimado" inputmode="numeric" value="${o.monto_estimado ?? ''}"></div>
+          </div>
+          <label for="e-notas">Notas internas</label><textarea id="e-notas" name="notas" rows="2" maxlength="2000">${esc(o.notas || '')}</textarea>
+          <button class="primario" type="submit">Guardar cambios</button>
+        </form>
+      </details>` : ''}
+    <h3>Historial</h3>
+    <ul class="historial">${r.eventos.map((e) => `<li>${esc(textoEvento(e))}<span class="cuando">${esc(fecha(e.creado_en))}${e.usuario_nombre ? ' · ' + esc(e.usuario_nombre) : ''}</span></li>`).join('')}</ul>
+    <form id="d-nota" class="link-copia" novalidate>
+      <input name="texto" maxlength="1000" placeholder="Agregar una nota al historial" aria-label="Nota">
+      <button type="submit">Agregar</button>
+    </form>`;
+  box.classList.remove('oculto');
+  $('#form-orden').classList.add('oculto');
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const msg = $('#d-msg');
+  const trasCambio = async (texto) => { await recargar(); await abrirOrden(o.id, texto); };
+  $('#d-cerrar').addEventListener('click', () => { box.classList.add('oculto'); });
+  for (const b of box.querySelectorAll('.acciones button[data-estado]')) {
+    b.addEventListener('click', async () => {
+      const a = b.dataset.estado;
+      let nota = null;
+      if (a === 'cancelada') {
+        nota = prompt('¿Por qué se cancela esta orden?');
+        if (!nota) return;
+      }
+      if (a === 'cerrada' && !confirm(`¿Cerrar la orden #${o.numero}? Ya no se podrá editar.`)) return;
+      try {
+        await api('POST', `/api/v1/ordenes/${o.id}/estado`, { estado: a, nota });
+        await trasCambio(`Quedó en: ${NOMBRE_ESTADO[a]}.`);
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
+  if ($('#d-asignar')) {
+    $('#d-asignar').addEventListener('click', async () => {
+      try {
+        await api('POST', `/api/v1/ordenes/${o.id}/asignar`, { tecnico_id: Number($('#d-tecnico').value) });
+        await trasCambio('Técnico asignado.');
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
+  if ($('#d-quitar')) {
+    $('#d-quitar').addEventListener('click', async () => {
+      try {
+        await api('POST', `/api/v1/ordenes/${o.id}/asignar`, { tecnico_id: null });
+        await trasCambio('Se quitó el técnico. La orden quedó sin asignar.');
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
+  if ($('#d-editar')) {
+    $('#d-editar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const r2 = await api('PUT', `/api/v1/ordenes/${o.id}`, datosFormulario(e.target));
+        await trasCambio(r2.cambios.length ? 'Cambios guardados.' : 'No había cambios.');
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
+  $('#d-nota').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texto = e.target.elements.texto.value.trim();
+    if (!texto) return;
+    try {
+      await api('POST', `/api/v1/ordenes/${o.id}/notas`, { texto });
+      await abrirOrden(o.id, 'Nota agregada.');
+    } catch (err) { mostrarError(msg, err); }
+  });
+}
+
+document.addEventListener('vista', (e) => { if (e.detail === 'ordenes') recargar(); });
+document.addEventListener('abrir-orden', (e) => abrirOrden(e.detail));
+document.addEventListener('nueva-orden', (e) => abrirFormulario(e.detail || ''));
+recargar();
