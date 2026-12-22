@@ -1,4 +1,4 @@
-# Multimecanico247 (globalprov2 multi-negocio)
+# Multimecanico247 (sistema multi-negocio, nace del plan de globalprov2)
 
 Cada técnico registra **su propio negocio** y recibe su panel, su app de técnicos y su link de Orden Express.
 Corre en un Cloudflare Worker con la base D1 `generico_db` (todas las tablas con prefijo `gp_`).

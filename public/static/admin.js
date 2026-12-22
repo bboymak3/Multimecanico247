@@ -45,7 +45,7 @@ $('#form-inv').addEventListener('submit', async (e) => {
   try {
     const r = await api('POST', '/api/v1/admin/invitaciones', { nota: d.nota, dias: Number(d.dias) });
     $('#link').value = r.invitacion.link;
-    $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('Te invito a registrar tu negocio en globalprov2: ' + r.invitacion.link);
+    $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('Te invito a registrar tu negocio en multimecanico247: ' + r.invitacion.link);
     $('#nuevo-link').classList.remove('oculto');
     $('#msg-inv').textContent = '';
     e.target.reset();

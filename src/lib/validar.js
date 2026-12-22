@@ -106,7 +106,7 @@ export const validar = {
 
 export const SLUGS_RESERVADOS = new Set([
   'admin', 'api', 'login', 'logout', 'registro', 'n', 'o', 'app', 'www', 'static', 'assets',
-  'panel', 'tecnicos', 'orden-express', 'soporte', 'ayuda', 'globalprov2', 'superadmin',
+  'panel', 'tecnicos', 'orden-express', 'soporte', 'ayuda', 'globalprov2', 'multimecanico247', 'superadmin',
 ]);
 
 // Sugerencia de link a partir del nombre del negocio.

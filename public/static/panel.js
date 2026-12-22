@@ -18,7 +18,7 @@ function textoRegla(a) {
 async function cargarNegocio() {
   const r = await api('GET', '/api/v1/negocio');
   yo = r.usuario;
-  document.title = `${r.negocio.nombre} · globalprov2`;
+  document.title = `${r.negocio.nombre} · multimecanico247`;
   $('#titulo').textContent = r.negocio.nombre;
   document.documentElement.style.setProperty('--primario', r.negocio.color_primario || '#a80000');
   $('#l-panel').value = r.links.panel;
@@ -81,7 +81,7 @@ $('#form-invitar').addEventListener('submit', async (e) => {
   try {
     const r = await api('POST', '/api/v1/negocio/invitaciones', { rol: d.rol, nota: d.nota });
     $('#link').value = r.invitacion.link;
-    $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('Te invito a unirte a nuestro equipo en globalprov2: ' + r.invitacion.link);
+    $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('Te invito a unirte a nuestro equipo en multimecanico247: ' + r.invitacion.link);
     $('#nuevo-link').classList.remove('oculto');
     $('#msg-inv').textContent = '';
     cargarInvitaciones();

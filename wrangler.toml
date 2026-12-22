@@ -17,5 +17,5 @@ migrations_dir = "migrations"
 migrations_table = "gp_d1_migrations"
 
 [vars]
-APP_NAME = "globalprov2"
+APP_NAME = "multimecanico247"
 SESSION_DAYS = "7"

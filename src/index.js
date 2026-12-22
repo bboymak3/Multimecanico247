@@ -1,4 +1,4 @@
-// globalprov2 multi-negocio · Worker principal (fase 1: acceso, invitaciones, registro y equipo).
+// multimecanico247 multi-negocio · Worker principal (fase 1: acceso, invitaciones, registro y equipo).
 import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
 import { leerSesion, inicioPara } from './lib/auth.js';
 import * as auth from './routes/auth.js';

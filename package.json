@@ -2,7 +2,7 @@
   "name": "multimecanico247",
   "private": true,
   "version": "0.1.0",
-  "description": "globalprov2 multi-negocio: panel, app de técnicos y Orden Express por negocio (Cloudflare Workers + D1)",
+  "description": "multimecanico247 multi-negocio: panel, app de técnicos y Orden Express por negocio (Cloudflare Workers + D1)",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
