@@ -62,3 +62,20 @@ tr.clic:hover td { background: #fafbfc; }
 .tarjeta-orden b { font-size: 16px; }
 .tarjeta-orden .linea { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
 .filtros { margin-top: 4px; }
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0; }
+.slot-foto { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; aspect-ratio: 1; border: 1.5px dashed var(--borde); border-radius: 10px; background: #fafbfc; font-size: 12px; color: var(--suave); cursor: pointer; overflow: hidden; padding: 4px; margin: 0; }
+.slot-foto.con-foto { border-style: solid; }
+.slot-foto img, .miniatura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slot-foto .quitar, .miniatura .quitar { position: absolute; top: 4px; right: 4px; z-index: 1; padding: 2px 7px; font-size: 12px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
+.slot-foto .nombre-slot { position: relative; z-index: 1; }
+.slot-foto.con-foto .nombre-slot { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.5); color: #fff; padding: 2px; }
+.miniatura { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); display: block; }
+.miniatura .nombre-slot { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 11px; text-align: center; padding: 2px; }
+.boton-archivo { display: inline-block; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--texto); cursor: pointer; font-size: 14px; margin: 4px 0; }
+.trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.pasos { list-style: none; padding: 0; margin: 12px 0; }
+.pasos li { padding: 6px 0 6px 26px; position: relative; color: var(--suave); }
+.pasos li::before { content: ''; position: absolute; left: 4px; top: 11px; width: 10px; height: 10px; border-radius: 99px; border: 2px solid var(--borde); background: #fff; }
+.pasos li.hecho { color: var(--texto); }
+.pasos li.hecho::before { background: var(--primario); border-color: var(--primario); }
+.pasos li.actual { font-weight: 600; color: var(--texto); }

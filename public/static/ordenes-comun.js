@@ -65,3 +65,20 @@ export function textoEvento(e) {
   if (e.tipo === 'estado') return `${NOMBRE_ESTADO[e.de_estado]} → ${NOMBRE_ESTADO[e.a_estado]}${e.detalle ? ': ' + e.detalle : ''}`;
   return e.detalle || e.tipo;
 }
+
+const NOMBRE_FOTO = { frontal: 'Frente', trasera: 'Atrás', izquierda: 'Lado izq.', derecha: 'Lado der.', tablero: 'Tablero', otra: 'Otra' };
+
+// Miniaturas de las fotos de la orden; cada una abre la foto completa.
+export function galeria(fotos) {
+  if (!fotos || !fotos.length) return '';
+  return `<h3>Fotos del cliente (${fotos.length})</h3><div class="fotos">${fotos.map((f) => `
+    <a class="miniatura" href="/api/v1/fotos/${f.id}" target="_blank" rel="noopener">
+      <img src="/api/v1/fotos/${f.id}" alt="${esc(NOMBRE_FOTO[f.tipo] || f.tipo)}" loading="lazy">
+      <span class="nombre-slot">${esc(NOMBRE_FOTO[f.tipo] || f.tipo)}</span>
+    </a>`).join('')}</div>`;
+}
+
+export function etiquetaOrigen(o) {
+  if (o.origen !== 'express') return '';
+  return ` <span class="etiqueta">Orden Express${o.n_fotos ? ' · ' + o.n_fotos + ' fotos' : ''}</span>`;
+}

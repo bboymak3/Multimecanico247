@@ -8,6 +8,7 @@ import * as negocio from './routes/negocio.js';
 import * as admin from './routes/admin.js';
 import * as clientes from './routes/clientes.js';
 import * as ordenes from './routes/ordenes.js';
+import * as express from './routes/express.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -52,7 +53,11 @@ const RUTAS = [
   ['POST', '/api/v1/admin/invitaciones', invitaciones.adminCrear],
   ['POST', '/api/v1/admin/invitaciones/:id/revocar', invitaciones.adminRevocar],
 
+  ['GET', '/api/v1/fotos/:id', express.verFoto],
+
   ['GET', '/api/v1/p/:slug', negocio.publico],
+  ['POST', '/api/v1/p/:slug/orden', express.crear],
+  ['GET', '/api/v1/p/:slug/seguimiento/:token', express.seguimiento],
 ];
 
 function coincide(patron, ruta) {
@@ -96,6 +101,13 @@ function aLogin(request) {
 }
 
 async function paginas(request, env, ruta) {
+  // Seguimiento público de una Orden Express: /n/<slug>/seguimiento/<token>/
+  const sg = ruta.match(/^\/n\/([a-z0-9-]{3,40})\/seguimiento\/([A-Za-z0-9_-]{20,40})\/?$/);
+  if (sg) {
+    if (!ruta.endsWith('/')) return redirigir(request, ruta + '/');
+    return pantalla(request, env, 'seguimiento');
+  }
+
   // Rutas de cada negocio: /n/<slug>/, /n/<slug>/tecnicos/, /n/<slug>/orden-express/
   const m = ruta.match(/^\/n\/([a-z0-9-]{3,40})(\/(?:tecnicos|orden-express)?)?\/?$/);
   if (m) {

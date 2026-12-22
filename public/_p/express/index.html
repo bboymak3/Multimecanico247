@@ -9,9 +9,58 @@
 <body>
 <header class="barra"><h1 id="titulo">Orden Express</h1></header>
 <main class="angosto">
-  <section class="tarjeta">
+  <p id="no-disponible" class="tarjeta oculto">Este link no está disponible.</p>
+
+  <form id="form-express" class="tarjeta oculto" novalidate>
     <h2>Pide tu servicio</h2>
-    <p id="texto">Muy pronto podrás pedir tu servicio aquí, con fotos de tu vehículo.</p>
+    <p class="ayuda">Los campos con * son obligatorios.</p>
+
+    <h3>Tu vehículo</h3>
+    <div class="fila">
+      <div><label for="x-patente">Patente *</label><input id="x-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="ABCD12" required></div>
+      <div><label for="x-anio">Año *</label><input id="x-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="2018" required></div>
+    </div>
+    <div class="fila">
+      <div><label for="x-marca">Marca *</label><input id="x-marca" name="marca" maxlength="40" placeholder="Toyota" required></div>
+      <div><label for="x-modelo">Modelo *</label><input id="x-modelo" name="modelo" maxlength="60" placeholder="Yaris" required></div>
+    </div>
+
+    <h3>¿Dónde está el vehículo?</h3>
+    <label for="x-direccion">Dirección *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" required>
+    <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" required>
+
+    <h3>Tus datos</h3>
+    <label for="x-telefono">Celular *</label><input id="x-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required>
+    <div class="fila">
+      <div><label for="x-nombre">Nombre</label><input id="x-nombre" name="nombre" maxlength="80" autocomplete="name"></div>
+      <div><label for="x-email">Email</label><input id="x-email" name="email" type="email" autocomplete="email"></div>
+    </div>
+
+    <h3>¿Qué necesitas?</h3>
+    <label for="x-problema">Cuéntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000"></textarea>
+    <label for="x-fecha">Fecha y hora que te acomoda</label><input id="x-fecha" name="fecha_deseada" type="datetime-local">
+
+    <h3>Fotos (opcional)</h3>
+    <p class="ayuda">Si puedes, toma fotos alrededor del auto y del tablero. Ayudan al técnico a llegar preparado.</p>
+    <div class="fotos" id="slots"></div>
+    <label for="x-otras" class="boton-archivo">+ Otras fotos</label>
+    <input id="x-otras" type="file" accept="image/*" multiple class="oculto">
+    <div class="fotos" id="otras"></div>
+    <p class="ayuda" id="fotos-info"></p>
+
+    <div class="trampa" aria-hidden="true"><label for="x-sitio">No llenar</label><input id="x-sitio" name="sitio_web" tabindex="-1" autocomplete="off"></div>
+    <button class="primario" type="submit" id="enviar">Enviar pedido</button>
+    <div id="msg" class="error" role="alert"></div>
+  </form>
+
+  <section id="listo" class="tarjeta oculto">
+    <h2 id="listo-titulo">¡Pedido recibido!</h2>
+    <p id="listo-texto"></p>
+    <div class="acciones">
+      <a id="listo-seguimiento" class="principal" href="/">Ver el estado de mi pedido</a>
+      <a id="listo-wa" target="_blank" rel="noopener" class="oculto">Escribir por WhatsApp</a>
+    </div>
+    <p class="ayuda">Guarda este link para revisar tu pedido más tarde.</p>
   </section>
 </main>
 <script type="module" src="/static/express.js"></script>

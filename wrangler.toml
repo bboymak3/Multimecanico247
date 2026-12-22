@@ -19,3 +19,8 @@ migrations_table = "gp_d1_migrations"
 [vars]
 APP_NAME = "multimecanico247"
 SESSION_DAYS = "7"
+
+# Fotos de las órdenes (bucket privado; se sirven solo con sesión).
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "multimecanico247-fotos"

@@ -152,7 +152,7 @@ ok('desactivar a un técnico cierra su sesión');
 
 // Suspensión de negocio y página pública
 r = await d2.pedir('GET', `/api/v1/p/${slug1}`);
-assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.data.negocio).sort(), ['color_primario', 'nombre']);
+assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.data.negocio).sort(), ['color_primario', 'nombre', 'whatsapp'], 'solo datos públicos del negocio');
 const negs = (await sa.pedir('GET', '/api/v1/admin/negocios')).data.negocios;
 const n1 = negs.find((n) => n.slug === slug1);
 r = await d1.pedir('POST', `/api/v1/admin/negocios/${n1.id}/estado`, { estado: 'suspendido' });

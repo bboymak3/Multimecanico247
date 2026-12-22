@@ -11,12 +11,11 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Registro solo con invitación (`/registro/?inv=…`): datos del negocio, link propio (`slug`) y datos del dueño.
 - Panel del negocio (`/n/<slug>/`): sus tres links, el equipo (invitar técnicos u operadores, activar o desactivar, marcar quién cuenta como técnico) y los datos del negocio.
 - Regla de asignación: 1 técnico activo → automática; 2 o más → manual; 0 → sin asignar (se usa desde la fase 2).
-- Orden Express (`/n/<slug>/orden-express/`): pantalla inicial; el formulario para clientes llega en la fase 3.
 
 ## Fase 2: clientes, vehículos y órdenes
 
 - Panel con pestañas **Órdenes**, **Clientes** y **Mi negocio**.
-- Orden nueva: el cliente se reconoce por celular dentro del negocio (no se duplica) y el vehículo por patente (normalizada, única por negocio).
+- Orden nueva: la patente identifica al cliente; si ya existe, se completan el vehículo y su dueño. Con el celular de otra persona, el vehículo pasa al nuevo dueño. Los clientes no se duplican (celular único por negocio) y la patente se normaliza y es única por negocio.
 - Numeración correlativa por negocio, reservada de forma atómica (`gp_contadores`, `UNIQUE(negocio_id, numero)`).
 - Regla de asignación aplicada al crear: 1 técnico activo → se asigna solo; 2 o más → queda en "Sin asignar" para elegir a mano.
 - Estados con reglas en el servidor: Sin asignar → Pendiente de visita → En camino → En el lugar → En progreso → Completada → Cerrada, más Cancelada (con motivo). El técnico solo avanza sus propias órdenes hasta Completada; cerrar y cancelar es del dueño u operador.
@@ -33,18 +32,30 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Invitaciones de un solo uso, con vencimiento, guardadas como hash.
 - Sin `ALTER TABLE` en el código: el esquema cambia solo con migraciones versionadas.
 
+## Fase 3: Orden Express
+
+- Link público de cada negocio (`/n/<slug>/orden-express/`), con su nombre y color.
+- Obligatorios: patente, marca, modelo, año, dirección, comuna y celular. Opcionales: nombre, email, problema, fecha deseada y fotos.
+- Fotos opcionales con casillas guiadas (frente, atrás, lados y tablero) y otras libres: hasta 8, comprimidas en el teléfono a WebP o JPEG, 2 MB como máximo. El servidor revisa el tipo real del archivo y las guarda en el bucket R2 privado `multimecanico247-fotos` (binding `FOTOS`); en D1 solo queda la clave.
+- Las fotos se ven en el panel y en la app de técnicos (`/api/v1/fotos/:id`), solo con sesión del negocio; el técnico solo ve las de sus órdenes.
+- La respuesta al cliente trae solo el número y su link de seguimiento (`/n/<slug>/seguimiento/<token>/`), que muestra estado, patente, fecha y el nombre del técnico, sin celular ni dirección.
+- Un pedido anónimo no cambia el dueño ni los datos de un vehículo que ya existe: queda un aviso en el historial.
+- Contra abuso: mismo origen, campo trampa para robots, 3 pedidos por celular y 10 por IP por hora.
+
 ## Estructura
 
 ```
 migrations/0001_acceso.sql   tablas gp_ de negocios, usuarios, sesiones, invitaciones, config y auditoría
 migrations/0002_nucleo.sql   tablas gp_ de clientes, vehículos, contadores, órdenes y eventos de orden
+migrations/0003_express.sql  link de seguimiento, fotos (gp_fotos) y límites de la Orden Express
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
-src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes
+src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express
 public/_p/                   pantallas (solo se sirven a través de las rutas del Worker)
 public/static/               CSS y JS de las pantallas
 test/e2e.mjs                 prueba de punta a punta de la fase 1 contra wrangler dev
 test/e2e-fase2.mjs           prueba de punta a punta de clientes, vehículos y órdenes
+test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos y seguimiento
 ```
 
 ## Desarrollo local
@@ -60,6 +71,7 @@ Para probar se necesita una invitación de administrador general en la base loca
 ```sh
 BASE=http://127.0.0.1:8787 SA_TOKEN=<token> node test/e2e.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase2.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase3.mjs
 ```
 
 ## Despliegue

@@ -122,7 +122,7 @@ export async function publico(request, env, slug) {
   } catch {
     throw new HttpError(404, 'Negocio no encontrado.');
   }
-  const n = await env.DB.prepare("SELECT nombre, color_primario FROM gp_negocios WHERE slug = ? AND estado = 'activo'").bind(s).first();
+  const n = await env.DB.prepare("SELECT nombre, color_primario, COALESCE(whatsapp, telefono) AS whatsapp FROM gp_negocios WHERE slug = ? AND estado = 'activo'").bind(s).first();
   if (!n) throw new HttpError(404, 'Negocio no encontrado.');
   return json({ ok: true, negocio: n });
 }

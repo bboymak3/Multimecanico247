@@ -1,6 +1,6 @@
 // Panel: bandeja de órdenes, orden nueva y detalle con estados, asignación, edición e historial.
 import { $, api, esc, fecha, mostrarError, datosFormulario } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen } from './ordenes-comun.js';
 import { mostrarVista } from './panel.js';
 
 let tecnicos = [];
@@ -42,7 +42,7 @@ async function cargarLista() {
   }
   tb.innerHTML = r.ordenes.map((o) => `
     <tr class="clic" data-id="${o.id}">
-      <td><b>#${o.numero}</b></td>
+      <td><b>#${o.numero}</b>${etiquetaOrigen(o)}</td>
       <td>${esc(vehiculoTexto(o))}</td>
       <td>${esc(o.cliente_nombre)}<div class="ayuda">${esc(o.cliente_telefono)}</div></td>
       <td>${etiquetaEstado(o.estado)}</td>
@@ -199,7 +199,7 @@ export async function abrirOrden(id, aviso = '') {
   const mapa = linkMapa(o.direccion, o.comuna);
   const box = $('#detalle');
   box.innerHTML = `
-    <div class="cabecera"><h2>Orden #${o.numero} ${etiquetaEstado(o.estado)}</h2><button type="button" class="chico" id="d-cerrar">Cerrar</button></div>
+    <div class="cabecera"><h2>Orden #${o.numero} ${etiquetaEstado(o.estado)}${etiquetaOrigen(o)}</h2><button type="button" class="chico" id="d-cerrar">Cerrar</button></div>
     <p class="exito" id="d-aviso">${esc(aviso)}</p>
     <dl class="datos">
       <dt>Cliente</dt><dd>${esc(o.cliente_nombre)} · ${esc(o.cliente_telefono)}</dd>
@@ -211,6 +211,7 @@ export async function abrirOrden(id, aviso = '') {
       <dt>Técnico</dt><dd>${esc(o.tecnico_nombre || 'Sin asignar')}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
+    ${galeria(r.fotos)}
     <div class="acciones">
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp al cliente</a>
       <a href="tel:${esc(o.cliente_telefono)}">Llamar</a>

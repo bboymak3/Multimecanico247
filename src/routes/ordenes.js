@@ -62,6 +62,7 @@ async function tecnicoUnico(env, negocioId) {
 const SELECT_ORDEN = `
   SELECT o.id, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
          o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
+         (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
          u.nombre AS tecnico_nombre
@@ -224,6 +225,9 @@ export async function ver(request, env, id) {
   )
     .bind(o.id, s.negocio.id)
     .all();
+  const fotos = (await env.DB.prepare(
+    'SELECT id, tipo, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
+  ).bind(o.id, s.negocio.id).all()).results;
   let tecnicos = [];
   if (esPersonal(s)) {
     tecnicos = (await env.DB.prepare(
@@ -234,6 +238,7 @@ export async function ver(request, env, id) {
     ok: true,
     orden: o,
     eventos: ev.results,
+    fotos,
     siguientes: siguientesPara(s, o),
     puede_asignar: esPersonal(s) && PUEDE_CAMBIAR_TECNICO.includes(o.estado),
     puede_quitar_tecnico: esPersonal(s) && PUEDE_QUITAR_TECNICO.includes(o.estado),

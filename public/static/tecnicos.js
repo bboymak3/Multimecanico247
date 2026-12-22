@@ -1,6 +1,6 @@
 // App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
 import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen } from './ordenes-comun.js';
 
 let filtro = 'abiertas';
 $('#salir').addEventListener('click', salir);
@@ -14,7 +14,7 @@ async function cargar() {
   }
   box.innerHTML = r.ordenes.map((o) => `
     <button type="button" class="tarjeta-orden" data-id="${o.id}">
-      <b>#${o.numero}</b> ${etiquetaEstado(o.estado)}
+      <b>#${o.numero}</b> ${etiquetaEstado(o.estado)}${etiquetaOrigen(o)}
       <span class="linea">${esc(o.cliente_nombre)} · ${esc(vehiculoTexto(o))}</span>
       <span class="linea">${esc([o.direccion, o.comuna].filter(Boolean).join(', ') || 'Sin dirección')}</span>
       <span class="linea">${esc(fechaProgramada(o.fecha_programada))}</span>
@@ -41,6 +41,7 @@ async function abrir(id, aviso = '') {
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
+    ${galeria(r.fotos)}
     <div class="acciones">
       <a href="tel:${esc(o.cliente_telefono)}">Llamar al cliente</a>
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp</a>
