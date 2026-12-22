@@ -107,14 +107,6 @@ export async function actualizarUsuario(request, env, id) {
     .bind(...Object.values(cambios), ahoraIso(), usuarioId, s.negocio.id)
     .run();
 
-  if (esYo && cambios.es_tecnico !== undefined) {
-    await env.DB.prepare(
-      `INSERT INTO gp_config (negocio_id, clave, valor, actualizado_en) VALUES (?, 'dueno_cuenta_como_tecnico', ?, ?)
-       ON CONFLICT(negocio_id, clave) DO UPDATE SET valor = excluded.valor, actualizado_en = excluded.actualizado_en`
-    )
-      .bind(s.negocio.id, String(cambios.es_tecnico), ahoraIso())
-      .run();
-  }
   if (cambios.activo === 0) {
     await env.DB.prepare('DELETE FROM gp_sesiones WHERE usuario_id = ?').bind(usuarioId).run();
   }

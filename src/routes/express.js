@@ -4,7 +4,7 @@ import { json, HttpError, ipDe } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { tokenAleatorio } from '../lib/crypto.js';
 import { exigirSesion } from '../lib/auth.js';
-import { reglaAsignacion } from './negocio.js';
+import { insertarOrden, tecnicoUnico } from './ordenes.js';
 import { obtenerOCrearCliente } from './clientes.js';
 
 export const TIPOS_FOTO = ['frontal', 'trasera', 'izquierda', 'derecha', 'tablero', 'otra'];
@@ -130,45 +130,13 @@ export async function crear(request, env, slug) {
     avisoPatente = 'La patente está registrada con otro cliente. Revisa si el vehículo cambió de dueño.';
   }
 
-  // Regla de asignación: con 1 técnico activo se asigna sola.
-  let tecnico = null;
-  if ((await reglaAsignacion(env, negocio.id)).modo === 'automatica') {
-    tecnico = await env.DB.prepare('SELECT id, nombre FROM gp_usuarios WHERE negocio_id = ? AND activo = 1 AND es_tecnico = 1 LIMIT 1')
-      .bind(negocio.id).first();
-  }
-  const estado = tecnico ? 'asignada' : 'recibida';
-  const token = tokenAleatorio(18);
+  const tecnico = await tecnicoUnico(env, negocio.id);
   const nid = Number(negocio.id);
-  const idNueva = `(SELECT id FROM gp_ordenes WHERE negocio_id = ${nid} AND numero = (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ${nid}))`;
-  const detalleCreada = [
-    'Pedido por Orden Express',
-    nombre ? null : 'el cliente no dejó su nombre',
-    avisoPatente,
-  ].filter(Boolean).join('. ');
-  const lote = [
-    env.DB.prepare(
-      `INSERT INTO gp_contadores (negocio_id, ultimo_numero) VALUES (?, 1)
-       ON CONFLICT(negocio_id) DO UPDATE SET ultimo_numero = ultimo_numero + 1`
-    ).bind(nid),
-    env.DB.prepare(
-      `INSERT INTO gp_ordenes (negocio_id, numero, cliente_id, vehiculo_id, tecnico_id, estado, origen, problema, direccion, comuna,
-                               fecha_programada, token_seguimiento)
-       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, 'express', ?, ?, ?, ?, ?)
-       RETURNING id, numero`
-    ).bind(nid, nid, cliente.id, vehiculo.id, tecnico ? tecnico.id : null, estado, problema || 'Sin descripción del cliente',
-      direccion, comuna, fecha, token),
-    env.DB.prepare(
-      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, tipo, a_estado, detalle) VALUES (?, ${idNueva}, 'creada', 'recibida', ?)`
-    ).bind(nid, detalleCreada),
-  ];
-  if (tecnico) {
-    lote.push(env.DB.prepare(
-      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, tipo, de_estado, a_estado, detalle)
-       VALUES (?, ${idNueva}, 'asignada', 'recibida', 'asignada', ?)`
-    ).bind(nid, `Asignada sola a ${tecnico.nombre} (único técnico activo)`));
-  }
-  const res = await env.DB.batch(lote);
-  const orden = res[1].results[0];
+  const orden = await insertarOrden(env, {
+    negocioId: nid, clienteId: cliente.id, vehiculoId: vehiculo.id, tecnico, origen: 'express',
+    problema: problema || 'Sin descripción del cliente', direccion, comuna, fecha,
+    detalleCreada: ['Pedido por Orden Express', nombre ? null : 'el cliente no dejó su nombre', avisoPatente].filter(Boolean).join('. '),
+  });
 
   // Fotos a R2. Si alguna falla, la orden queda igual y se anota en el historial.
   let guardadas = 0;
@@ -192,7 +160,7 @@ export async function crear(request, env, slug) {
   const origen = new URL(request.url).origin;
   return json({
     ok: true,
-    orden: { numero: orden.numero, fotos: guardadas, seguimiento: `${origen}/n/${negocio.slug}/seguimiento/${token}/` },
+    orden: { numero: orden.numero, fotos: guardadas, seguimiento: `${origen}/n/${negocio.slug}/seguimiento/${orden.token_seguimiento}/` },
   }, 201);
 }
 

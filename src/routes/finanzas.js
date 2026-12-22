@@ -4,7 +4,7 @@
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
-import { asegurarSeguimiento, recordatorioPago, saldoPendiente } from '../lib/mensajes.js';
+import { recordatorioPago, saldoPendiente } from '../lib/mensajes.js';
 
 const CATEGORIAS_GASTO = ['combustible', 'repuestos', 'herramientas', 'arriendo', 'sueldos', 'servicios', 'publicidad', 'otros'];
 const METODOS_LIQ = ['efectivo', 'transferencia', 'otro'];
@@ -50,10 +50,10 @@ function desfaseChile(mes) {
   return m ? Number(m[1]) : -3;
 }
 
-// Órdenes terminadas que aún no se liquidan. Las que tienen un monto por aprobar quedan aparte.
+// Órdenes terminadas que aún no se liquidan. Las que no tienen monto final quedan aparte.
 async function ordenesPorLiquidar(env, negocioId, tecnicoId = null) {
   const r = await env.DB.prepare(
-    `SELECT o.id, o.numero, o.estado, o.completada_en, o.monto_final, o.monto_repuestos, o.monto_domicilio, o.propuesta_estado,
+    `SELECT o.id, o.numero, o.estado, o.completada_en, o.monto_final, o.monto_repuestos, o.monto_domicilio,
             o.tecnico_id, u.nombre AS tecnico_nombre, u.comision_porcentaje, c.nombre AS cliente_nombre, v.patente
        FROM gp_ordenes o
        JOIN gp_usuarios u ON u.id = o.tecnico_id
@@ -146,20 +146,17 @@ export async function resumen(request, env) {
 export async function porCobrar(request, env) {
   const s = await dueno(env, request);
   const filas = (await env.DB.prepare(
-    `SELECT o.id, o.negocio_id, o.numero, o.token_seguimiento, o.estado_pago, o.monto_final, o.monto_cobrado, o.completada_en,
+    `SELECT o.id, o.numero, o.estado_pago, o.monto_final, o.monto_cobrado, o.completada_en,
             c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, v.patente, v.marca, v.modelo, v.anio
        FROM gp_ordenes o JOIN gp_clientes c ON c.id = o.cliente_id LEFT JOIN gp_vehiculos v ON v.id = o.vehiculo_id
       WHERE o.negocio_id = ? AND o.estado IN ('completada', 'cerrada') AND o.estado_pago IN ('pendiente', 'parcial')
         AND COALESCE(o.monto_final, 0) > COALESCE(o.monto_cobrado, 0)
       ORDER BY o.completada_en, o.id LIMIT 200`
   ).bind(s.negocio.id).all()).results;
-  const origen = new URL(request.url).origin;
-  const ordenes = [];
-  for (const o of filas) {
-    await asegurarSeguimiento(env, o);
-    const m = recordatorioPago(o, s.negocio, `${origen}/n/${s.negocio.slug}/seguimiento/${o.token_seguimiento}/`);
-    ordenes.push({ id: o.id, numero: o.numero, cliente_nombre: o.cliente_nombre, patente: o.patente, completada_en: o.completada_en, saldo: saldoPendiente(o), recordatorio: m.link });
-  }
+  const ordenes = filas.map((o) => ({
+    id: o.id, numero: o.numero, cliente_nombre: o.cliente_nombre, patente: o.patente, completada_en: o.completada_en,
+    saldo: saldoPendiente(o), recordatorio: recordatorioPago(o, s.negocio).link,
+  }));
   return json({ ok: true, ordenes, total: ordenes.reduce((a, o) => a + o.saldo, 0) });
 }
 
@@ -178,8 +175,8 @@ export async function porLiquidar(request, env) {
   for (const o of ordenes) {
     const t = fila(o.tecnico_id, o.tecnico_nombre, o.comision_porcentaje);
     const item = { id: o.id, numero: o.numero, estado: o.estado, completada_en: o.completada_en, cliente_nombre: o.cliente_nombre, patente: o.patente };
-    if (o.propuesta_estado === 'pendiente' || o.monto_final === null) {
-      t.bloqueadas.push({ ...item, motivo: o.propuesta_estado === 'pendiente' ? 'Monto propuesto por aprobar' : 'Sin monto final' });
+    if (o.monto_final === null) {
+      t.bloqueadas.push({ ...item, motivo: 'Sin monto final' });
       continue;
     }
     const c = calcular(o, t.comision_porcentaje);
@@ -217,8 +214,8 @@ export async function liquidar(request, env) {
   const pendientes = new Map((await ordenesPorLiquidar(env, nid, tecnicoId)).map((o) => [o.id, o]));
   const elegidas = ids.map((id) => pendientes.get(id));
   if (elegidas.some((o) => !o)) throw new HttpError(409, 'Alguna orden ya se liquidó o no es de este técnico. Recarga e intenta de nuevo.');
-  if (elegidas.some((o) => o.propuesta_estado === 'pendiente' || o.monto_final === null)) {
-    throw new HttpError(409, 'Alguna orden tiene el monto por aprobar o sin monto final.');
+  if (elegidas.some((o) => o.monto_final === null)) {
+    throw new HttpError(409, 'Alguna orden no tiene monto final.');
   }
 
   const pct = (await porcentajes(env, nid))(tecnico.id, tecnico.comision_porcentaje);
@@ -314,12 +311,16 @@ export async function anularLiquidacion(request, env, id) {
     "SELECT COUNT(*) AS n FROM gp_adelantos WHERE origen_liquidacion_id = ? AND estado = 'descontado'"
   ).bind(l.id).first();
   if (saldoUsado.n) throw new HttpError(409, 'El saldo de adelantos de esta liquidación ya se descontó en otra. Anula primero la liquidación más nueva.');
-  await env.DB.batch([
-    env.DB.prepare("UPDATE gp_liquidaciones SET estado = 'anulada', anulada_en = ? WHERE id = ? AND estado = 'pagada'").bind(ahoraIso(), l.id),
-    env.DB.prepare('UPDATE gp_liquidacion_ordenes SET activa = 0 WHERE liquidacion_id = ?').bind(l.id),
-    env.DB.prepare("UPDATE gp_adelantos SET estado = 'pendiente', liquidacion_id = NULL WHERE liquidacion_id = ? AND estado = 'descontado'").bind(l.id),
-    env.DB.prepare("UPDATE gp_adelantos SET estado = 'anulado' WHERE origen_liquidacion_id = ? AND estado = 'pendiente'").bind(l.id),
+  // Si dos pedidos anulan a la vez, solo el primero aplica los cambios (marca anulada_en con su hora).
+  const ahora = ahoraIso();
+  const mia = `EXISTS (SELECT 1 FROM gp_liquidaciones WHERE id = ${Number(l.id)} AND anulada_en = '${ahora}')`;
+  const res = await env.DB.batch([
+    env.DB.prepare("UPDATE gp_liquidaciones SET estado = 'anulada', anulada_en = ? WHERE id = ? AND estado = 'pagada'").bind(ahora, l.id),
+    env.DB.prepare(`UPDATE gp_liquidacion_ordenes SET activa = 0 WHERE liquidacion_id = ? AND ${mia}`).bind(l.id),
+    env.DB.prepare(`UPDATE gp_adelantos SET estado = 'pendiente', liquidacion_id = NULL WHERE liquidacion_id = ? AND estado = 'descontado' AND ${mia}`).bind(l.id),
+    env.DB.prepare(`UPDATE gp_adelantos SET estado = 'anulado' WHERE origen_liquidacion_id = ? AND estado = 'pendiente' AND ${mia}`).bind(l.id),
   ]);
+  if (!res[0].meta.changes) throw new HttpError(409, 'Esta liquidación ya está anulada.');
   return json({ ok: true });
 }
 
@@ -405,9 +406,9 @@ export async function misGanancias(request, env) {
   const ordenes = await ordenesPorLiquidar(env, s.negocio.id, s.usuario.id);
   let porCobrar = 0;
   let listas = 0;
-  let porAprobar = 0;
+  let sinMonto = 0;
   for (const o of ordenes) {
-    if (o.propuesta_estado === 'pendiente' || o.monto_final === null) { porAprobar++; continue; }
+    if (o.monto_final === null) { sinMonto++; continue; }
     porCobrar += calcular(o, miPct).pago;
     listas++;
   }
@@ -422,7 +423,7 @@ export async function misGanancias(request, env) {
     ok: true,
     comision_porcentaje: miPct,
     trabaja_solo: porc.solo === s.usuario.id,
-    por_cobrar: { ordenes: listas, total: porCobrar, adelantos: totalAdelantos, neto: Math.max(0, porCobrar - totalAdelantos), por_aprobar: porAprobar },
+    por_cobrar: { ordenes: listas, total: porCobrar, adelantos: totalAdelantos, neto: Math.max(0, porCobrar - totalAdelantos), sin_monto: sinMonto },
     liquidaciones,
   });
 }

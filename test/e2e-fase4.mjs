@@ -102,13 +102,13 @@ assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.estado,
 r = await T.pedir('GET', `/api/v1/ordenes/${o1}`);
 let o = r.data.orden;
 assert.equal(o.estado, 'cerrada'); assert.equal(o.monto_base, 50000); assert.equal(o.monto_final, 70000); assert.equal(o.estado_pago, 'pagado');
-assert.equal(o.monto_cobrado, 70000); assert.equal(o.pago_detalle, 'Mercado Pago'); assert.equal(o.propuesta_estado, null);
+assert.equal(o.monto_cobrado, 70000); assert.equal(o.pago_detalle, 'Mercado Pago');
 assert.deepEqual(r.data.items.map((i) => [i.concepto, i.monto]), [['Repuesto embrague', 15000], ['Mano de obra extra', 5000]]);
 assert.deepEqual(r.data.fotos.map((f) => f.etapa), ['antes', 'durante']);
 assert.equal(r.data.puede_cerrar_trabajo, false); assert.deepEqual(r.data.siguientes, []);
 assert.match(r.data.eventos.at(-1).detalle, /Total \$70\.000/);
 r = await A.pedir('GET', `/api/v1/ordenes/${o1}`);
-assert.equal(r.data.puede_decidir_monto, false, 'no hay nada que aprobar');
+assert.equal(r.data.puede_decidir_monto, undefined, 'ya no existe la aprobación del monto');
 ok('cierre del técnico: valor base más ítems da el total final, sin aprobación; guarda pago, ítems y queda cerrada');
 
 // 3. Orden cerrada: no recibe más fotos ni se vuelve a cerrar.

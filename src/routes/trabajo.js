@@ -1,5 +1,4 @@
 // Trabajo del técnico: fotos del trabajo y cierre de la orden con ítems, notas y pago.
-// decidirMonto queda solo para órdenes antiguas con un monto propuesto pendiente.
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { tokenAleatorio } from '../lib/crypto.js';
@@ -111,7 +110,7 @@ export async function cerrarTrabajo(request, env, id) {
   const lote = [
     env.DB.prepare(
       `UPDATE gp_ordenes SET estado = 'cerrada', cierre_notas = ?, estado_pago = ?, metodo_pago = ?, pago_detalle = ?,
-              monto_cobrado = ?, monto_base = ?, monto_final = ?, monto_propuesto = NULL, propuesta_estado = NULL,
+              monto_cobrado = ?, monto_base = ?, monto_final = ?,
               completada_en = COALESCE(completada_en, ?), completada_por = COALESCE(completada_por, ?), cerrada_en = ?, actualizado_en = ?
         WHERE id = ? AND negocio_id = ? AND estado = ?`
     ).bind(notas, d.pagado ? 'pagado' : 'pendiente', metodo, detallePago, d.pagado ? total : 0, base, total,
@@ -129,29 +128,4 @@ export async function cerrarTrabajo(request, env, id) {
   const res = await env.DB.batch(lote);
   if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
   return json({ ok: true, estado: 'cerrada', monto_final: total });
-}
-
-// El dueño o un operador aprueba o rechaza el monto que propuso el técnico.
-export async function decidirMonto(request, env, id) {
-  const s = await exigirSesion(env, request, ['dueno', 'operador']);
-  const o = await ordenVisible(env, s, id);
-  if (o.propuesta_estado !== 'pendiente') throw new HttpError(409, 'No hay un monto pendiente de aprobar.');
-  const d = await leerJson(request);
-  const decision = validar.enumeracion(d.decision, ['aprobar', 'rechazar'], 'la decisión');
-  const aprobada = decision === 'aprobar';
-  const final = aprobada ? o.monto_propuesto : o.monto_estimado;
-  const detalle = aprobada
-    ? `Aprobó el monto propuesto: $${o.monto_propuesto.toLocaleString('es-CL')}`
-    : `Rechazó el monto propuesto ($${o.monto_propuesto.toLocaleString('es-CL')})${o.monto_estimado !== null ? `; queda el estimado de $${o.monto_estimado.toLocaleString('es-CL')}` : ''}`;
-  const res = await env.DB.batch([
-    env.DB.prepare(
-      `UPDATE gp_ordenes SET propuesta_estado = ?, monto_final = ?, actualizado_en = ?
-        WHERE id = ? AND negocio_id = ? AND propuesta_estado = 'pendiente'`
-    ).bind(aprobada ? 'aprobada' : 'rechazada', final, ahoraIso(), o.id, s.negocio.id),
-    env.DB.prepare(
-      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, detalle) SELECT ?, ?, ?, 'edicion', ? WHERE changes() > 0`
-    ).bind(s.negocio.id, o.id, s.usuario.id, detalle),
-  ]);
-  if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
-  return json({ ok: true, monto_final: final });
 }

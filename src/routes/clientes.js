@@ -2,6 +2,7 @@
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
+import { terminos, filtroClientes } from '../lib/busqueda.js';
 
 export const PERSONAL = ['dueno', 'operador'];
 
@@ -110,22 +111,17 @@ function errorUnico(e, mensaje, campo) {
 
 export async function listar(request, env) {
   const s = await exigirSesion(env, request, PERSONAL);
-  const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 60);
-  const digitos = q.replace(/\D/g, '');
-  const patente = q.toUpperCase().replace(/[\s.·-]/g, '');
+  const f = filtroClientes(terminos(new URL(request.url).searchParams.get('q')));
   const filas = await env.DB.prepare(
     `SELECT c.id, c.nombre, c.telefono, c.email, c.comuna,
             (SELECT COUNT(*) FROM gp_vehiculos v WHERE v.cliente_id = c.id) AS vehiculos,
             (SELECT COUNT(*) FROM gp_ordenes o WHERE o.cliente_id = c.id) AS ordenes,
             (SELECT group_concat(v.patente, ', ') FROM gp_vehiculos v WHERE v.cliente_id = c.id) AS patentes
        FROM gp_clientes c
-      WHERE c.negocio_id = ?1
-        AND (?2 = '' OR instr(lower(c.nombre), lower(?2)) > 0
-             OR (?3 <> '' AND instr(c.telefono, ?3) > 0)
-             OR EXISTS (SELECT 1 FROM gp_vehiculos v WHERE v.cliente_id = c.id AND ?4 <> '' AND instr(v.patente, ?4) > 0))
+      WHERE c.negocio_id = ? AND ${f.sql}
       ORDER BY c.id DESC LIMIT 100`
   )
-    .bind(s.negocio.id, q, digitos.length >= 3 ? digitos : '', patente.length >= 3 ? patente : '')
+    .bind(s.negocio.id, ...f.args)
     .all();
   return json({ ok: true, clientes: filas.results });
 }

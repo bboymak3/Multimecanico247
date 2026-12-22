@@ -69,6 +69,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 
 - En `/admin/`, el administrador general ve **todas las órdenes** de todos los negocios, con filtro por negocio, por técnico y por estado, y búsqueda por patente, número, cliente o celular. También ve **todos los clientes** con su negocio. Es solo para mirar: cada negocio atiende sus órdenes desde su propio panel.
 - En el panel de cada negocio, la bandeja de órdenes tiene un **filtro por técnico**.
+- La lista de negocios muestra los links de cada uno (panel, app de técnicos y Orden Express) con botón para copiar. Las contraseñas nunca se muestran: se guardan cifradas.
 
 ## Estructura
 
@@ -89,7 +90,9 @@ test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos 
 test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y el cierre
 test/e2e-fase5.mjs           prueba de punta a punta de finanzas, liquidaciones, adelantos y gastos
 test/e2e-fase6.mjs           prueba de punta a punta de los mensajes de WhatsApp
-test/e2e-admin-vista.mjs     prueba de la vista general del administrador y el filtro por técnico
+test/e2e-admin-vista.mjs     prueba de la vista general del administrador, el filtro por técnico y las rutas internas
+src/lib/busqueda.js          búsqueda por nombre, número, celular o patente compartida por las listas
+src/lib/mensajes.js          textos de los mensajes de WhatsApp ya escritos
 ```
 
 ## Desarrollo local

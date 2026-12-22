@@ -2,6 +2,8 @@
 import { json, leerJson, HttpError, ahoraIso, ipDe } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion, auditar } from '../lib/auth.js';
+import { terminos, filtroOrdenes, filtroClientes } from '../lib/busqueda.js';
+import { ESTADOS, ABIERTAS } from './ordenes.js';
 
 export async function listarNegocios(request, env) {
   await exigirSesion(env, request, ['superadmin']);
@@ -30,14 +32,7 @@ export async function cambiarEstado(request, env, id) {
 }
 
 // ---------- Vista general de solo lectura: órdenes, clientes y técnicos de todos los negocios ----------
-const ESTADOS_ORDEN = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
-const ABIERTAS_ORDEN = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
 
-function filtroBusqueda(q) {
-  const digitos = q.replace(/\D/g, '');
-  const patente = q.toUpperCase().replace(/[\s.·-]/g, '');
-  return { q, dg: digitos.length >= 3 ? digitos : '', pt: patente.length >= 3 ? patente : '' };
-}
 const enteroOpcional = (v, campo) => (v ? validar.entero(v, campo) : null);
 
 export async function listarTecnicos(request, env) {
@@ -60,13 +55,12 @@ export async function listarOrdenes(request, env) {
   const args = [];
   if (negocioId) where.push('o.negocio_id = ?'), args.push(negocioId);
   if (tecnicoId) where.push('o.tecnico_id = ?'), args.push(tecnicoId);
-  if (estado === 'abiertas') where.push(`o.estado IN (${ABIERTAS_ORDEN.map(() => '?').join(',')})`), args.push(...ABIERTAS_ORDEN);
-  else if (estado !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(estado, ESTADOS_ORDEN, 'el estado'));
-  const { q, dg, pt } = filtroBusqueda((p.get('q') || '').trim().slice(0, 60));
-  if (q) {
-    const num = /^#?\d{1,7}$/.test(q) ? Number(q.replace('#', '')) : -1;
-    where.push(`(o.numero = ? OR instr(lower(c.nombre), lower(?)) > 0 OR (? <> '' AND instr(c.telefono, ?) > 0) OR (? <> '' AND instr(v.patente, ?) > 0))`);
-    args.push(num, q, dg, dg, pt, pt);
+  if (estado === 'abiertas') where.push(`o.estado IN (${ABIERTAS.map(() => '?').join(',')})`), args.push(...ABIERTAS);
+  else if (estado !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(estado, ESTADOS, 'el estado'));
+  const t = terminos(p.get('q'));
+  if (t.q) {
+    const f = filtroOrdenes(t);
+    where.push(f.sql), args.push(...f.args);
   }
   const { results } = await env.DB.prepare(
     `SELECT o.id, o.numero, o.estado, o.origen, o.creado_en, o.completada_en, o.monto_estimado, o.monto_final, o.estado_pago,
@@ -87,17 +81,14 @@ export async function listarClientes(request, env) {
   await exigirSesion(env, request, ['superadmin']);
   const p = new URL(request.url).searchParams;
   const negocioId = enteroOpcional(p.get('negocio_id'), 'el negocio');
-  const { q, dg, pt } = filtroBusqueda((p.get('q') || '').trim().slice(0, 60));
+  const f = filtroClientes(terminos(p.get('q')));
   const { results } = await env.DB.prepare(
     `SELECT c.id, c.nombre, c.telefono, c.comuna, c.negocio_id, n.nombre AS negocio_nombre,
             (SELECT COUNT(*) FROM gp_ordenes o WHERE o.cliente_id = c.id) AS ordenes,
             (SELECT group_concat(v.patente, ', ') FROM gp_vehiculos v WHERE v.cliente_id = c.id) AS patentes
        FROM gp_clientes c JOIN gp_negocios n ON n.id = c.negocio_id
-      WHERE (?1 IS NULL OR c.negocio_id = ?1)
-        AND (?2 = '' OR instr(lower(c.nombre), lower(?2)) > 0
-             OR (?3 <> '' AND instr(c.telefono, ?3) > 0)
-             OR EXISTS (SELECT 1 FROM gp_vehiculos v WHERE v.cliente_id = c.id AND ?4 <> '' AND instr(v.patente, ?4) > 0))
+      WHERE (? IS NULL OR c.negocio_id = ?) AND ${f.sql}
       ORDER BY c.id DESC LIMIT 300`
-  ).bind(negocioId, q, dg, pt).all();
+  ).bind(negocioId, negocioId, ...f.args).all();
   return json({ ok: true, clientes: results });
 }

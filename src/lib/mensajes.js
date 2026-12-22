@@ -1,7 +1,5 @@
 // Mensajes de WhatsApp ya escritos. Nada se envía solo: cada mensaje es un link wa.me
 // que abre WhatsApp con el texto listo, y la persona solo toca Enviar.
-import { tokenAleatorio } from './crypto.js';
-
 const CLP = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 export const pesos = (n) => CLP.format(Math.round(Number(n || 0)));
 
@@ -21,20 +19,9 @@ function vehiculo(o) {
 
 const saludo = (o) => (primerNombre(o.cliente_nombre) ? `Hola ${primerNombre(o.cliente_nombre)}` : 'Hola');
 
-// Da un link de seguimiento a las órdenes que aún no lo tienen (las creadas desde el panel).
-export async function asegurarSeguimiento(env, o) {
-  if (o.token_seguimiento) return o.token_seguimiento;
-  await env.DB.prepare('UPDATE gp_ordenes SET token_seguimiento = ? WHERE id = ? AND negocio_id = ? AND token_seguimiento IS NULL')
-    .bind(tokenAleatorio(18), o.id, o.negocio_id)
-    .run();
-  const r = await env.DB.prepare('SELECT token_seguimiento FROM gp_ordenes WHERE id = ?').bind(o.id).first();
-  o.token_seguimiento = r.token_seguimiento;
-  return o.token_seguimiento;
-}
-
 export const saldoPendiente = (o) => Math.max(0, Number(o.monto_final || 0) - Number(o.monto_cobrado || 0));
 
-export function recordatorioPago(o, negocio, linkSeguimiento) {
+export function recordatorioPago(o, negocio) {
   const texto = `${saludo(o)}, te escribimos de ${negocio.nombre}. Quedó pendiente el pago de ${pesos(saldoPendiente(o))} ` +
     `por el trabajo de tu ${vehiculo(o)} (orden N° ${o.numero}). Si ya lo hiciste, avísanos y lo registramos. ¡Gracias!`;
   return { clave: 'pago', para: 'cliente', titulo: 'Recordar el pago', texto, link: linkWa(o.cliente_telefono, texto) };
@@ -67,7 +54,7 @@ export function mensajesOrden(o, { negocio, origen, personal, usuarioId }) {
       `${seguir ? ` Puedes ver la orden aquí: ${seguir}` : ''} ¡Gracias por confiar en ${negocio.nombre}!`);
   }
   if (personal && terminada && ['pendiente', 'parcial'].includes(o.estado_pago) && saldoPendiente(o) > 0) {
-    lista.push(recordatorioPago(o, negocio, seguir));
+    lista.push(recordatorioPago(o, negocio));
   }
   // Al técnico asignado, si no es quien mira la orden.
   if (personal && o.tecnico_id && o.tecnico_id !== usuarioId && o.tecnico_telefono && ['asignada', 'en_camino', 'en_sitio', 'en_progreso'].includes(o.estado)) {

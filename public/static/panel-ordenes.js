@@ -23,7 +23,6 @@ async function cargarResumen() {
     ['en_camino', `En camino (${c.en_camino})`],
     ['en_sitio', `En el lugar (${c.en_sitio})`],
     ['en_progreso', `En progreso (${c.en_progreso})`],
-    ['completada', `Completadas (${c.completada})`],
   ];
   const actual = $('#f-estado').value;
   $('#chips').innerHTML = chips
@@ -224,10 +223,6 @@ export async function abrirOrden(id, aviso = '') {
       <dt>Técnico</dt><dd>${esc(o.tecnico_nombre || 'Sin asignar')}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
-    ${r.puede_decidir_monto ? `
-      <div class="aviso-monto">El técnico propone un monto final de <b>${esc(pesos(o.monto_propuesto))}</b> (estimado ${esc(pesos(o.monto_estimado))}).
-        <div class="acciones"><button type="button" class="principal" data-monto="aprobar">Aprobar ${esc(pesos(o.monto_propuesto))}</button><button type="button" data-monto="rechazar">Rechazar</button></div>
-      </div>` : ''}
     ${resumenCierre(o, r.items)}
     ${htmlMensajes(r.mensajes)}
     ${galeria(r.fotos)}
@@ -246,7 +241,7 @@ export async function abrirOrden(id, aviso = '') {
       ${r.tecnicos.length ? '' : '<p class="ayuda">No tienes técnicos activos. Invítalos desde Mi negocio.</p>'}` : ''}
     ${r.siguientes.length ? `
       <h3>Cambiar estado</h3>
-      <div class="acciones">${r.siguientes.map((s) => `<button type="button" data-estado="${s}" class="${s === 'cancelada' ? '' : 'principal'}">${esc(textoAccion(o.estado, s))}</button>`).join('')}</div>` : ''}
+      <div class="acciones">${r.siguientes.map((s) => `<button type="button" data-estado="${s}" class="${s === 'cancelada' ? '' : 'principal'}">${esc(textoAccion(s))}</button>`).join('')}</div>` : ''}
     <div id="d-msg" class="error" role="alert"></div>
     ${htmlTrabajo(r)}
     ${r.puede_editar_dinero && ['completada', 'cerrada'].includes(o.estado) ? `
@@ -293,14 +288,6 @@ export async function abrirOrden(id, aviso = '') {
   const trasCambio = async (texto) => { await recargar(); await abrirOrden(o.id, texto); };
   $('#d-cerrar').addEventListener('click', () => { box.classList.add('oculto'); });
   conectarTrabajo(box, r, (texto) => trasCambio(texto));
-  for (const b of box.querySelectorAll('button[data-monto]')) {
-    b.addEventListener('click', async () => {
-      try {
-        await api('POST', `/api/v1/ordenes/${o.id}/monto`, { decision: b.dataset.monto });
-        await trasCambio(b.dataset.monto === 'aprobar' ? 'Monto aprobado.' : 'Monto rechazado; queda el estimado.');
-      } catch (err) { mostrarError(msg, err); }
-    });
-  }
   for (const b of box.querySelectorAll('.acciones button[data-estado]')) {
     b.addEventListener('click', async () => {
       const a = b.dataset.estado;

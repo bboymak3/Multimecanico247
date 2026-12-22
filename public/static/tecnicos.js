@@ -13,7 +13,7 @@ async function cargarGanancias() {
     ['Por cobrar', pesos(p.total)], ['Adelantos', pesos(p.adelantos)], ['Neto a recibir', pesos(p.neto)],
   ].map(([n, v]) => `<div class="cifra"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join('');
   $('#g-nota').textContent = (r.trabaja_solo ? 'Trabajas solo, así que todo es para ti (100 %). ' : `Tu comisión es ${r.comision_porcentaje} % de la mano de obra, más el domicilio. `) + `${p.ordenes} ${p.ordenes === 1 ? 'orden terminada' : 'órdenes terminadas'} por pagar` +
-    (p.por_aprobar ? `, y ${p.por_aprobar} con el monto por revisar.` : '.');
+    (p.sin_monto ? `, y ${p.sin_monto} sin monto final.` : '.');
   $('#g-pagos').innerHTML = r.liquidaciones.length
     ? r.liquidaciones.map((l) => `<tr><td>${esc(fecha(l.creado_en))}</td><td>${l.ordenes} órdenes</td><td><b>${esc(pesos(l.neto))}</b>${l.total_adelantos ? `<div class="ayuda">menos ${esc(pesos(l.total_adelantos))} de adelantos</div>` : ''}</td></tr>`).join('')
     : '<tr><td class="vacio">Aún no tienes pagos registrados.</td></tr>';
@@ -45,7 +45,7 @@ async function abrir(id, aviso = '') {
     <div class="cabecera"><h2>Orden #${o.numero}</h2><button type="button" class="chico" id="volver">Volver</button></div>
     <p>${etiquetaEstado(o.estado)}</p>
     <p class="exito">${esc(aviso)}</p>
-    ${r.siguientes.length ? `<div class="acciones">${r.siguientes.map((s) => `<button type="button" class="principal" data-estado="${s}">${esc(textoAccion(o.estado, s))}</button>`).join('')}</div>` : ''}
+    ${r.siguientes.length ? `<div class="acciones">${r.siguientes.map((s) => `<button type="button" class="principal" data-estado="${s}">${esc(textoAccion(s))}</button>`).join('')}</div>` : ''}
     <div id="msg" class="error" role="alert"></div>
     <dl class="datos">
       <dt>Cliente</dt><dd>${esc(o.cliente_nombre)}</dd>

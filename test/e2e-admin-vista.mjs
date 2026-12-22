@@ -113,4 +113,15 @@ r = await B.pedir('GET', `/api/v1/ordenes?estado=todas&tecnico_id=${ana.id}`);
 assert.deepEqual(r.data.ordenes, [], 'otro negocio no ve órdenes de esa técnica');
 ok('panel del negocio: filtra las órdenes por técnico sin ver otros negocios');
 
+// 5. Rutas internas y direcciones mal formadas no muestran nada.
+for (const ruta of ['/_p/admin/', '/%5Fp/admin/', '/%5fp/panel/index.html', '/static/..%2F_p/admin/']) {
+  const x = await fetch(BASE + ruta, { redirect: 'manual' });
+  assert.equal(x.status, 404, `${ruta} no se sirve`);
+}
+r = await sa.pedir('GET', '/api/v1/ordenes/%E0%A4%A');
+assert.equal(r.status, 404, '% mal formado en la API da 404, no un error interno');
+r = await sa.pedir('POST', `/api/v1/ordenes/${oA1}/monto`, { decision: 'aprobar' });
+assert.equal(r.status, 404, 'la aprobación de monto antigua ya no existe');
+ok('rutas internas, direcciones mal formadas y la aprobación de monto antigua no responden');
+
 console.log(`\nTodas las pruebas de la vista general pasaron (${paso}).`);

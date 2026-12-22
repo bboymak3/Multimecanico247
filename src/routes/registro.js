@@ -108,10 +108,7 @@ export async function registrar(request, env) {
         env.DB.prepare(
           `INSERT INTO gp_usuarios (negocio_id, nombre, telefono, email, password_hash, rol, es_tecnico)
            VALUES ((SELECT id FROM gp_negocios WHERE slug = ?), ?, ?, ?, ?, 'dueno', 1)`
-        ).bind(negocio.slug, persona.nombre, persona.telefono, persona.email, passwordHash),
-        env.DB.prepare(
-          `INSERT INTO gp_config (negocio_id, clave, valor) VALUES ((SELECT id FROM gp_negocios WHERE slug = ?), 'dueno_cuenta_como_tecnico', '1')`
-        ).bind(negocio.slug),
+        ).bind(negocio.slug, persona.nombre, persona.telefono, persona.email, passwordHash)
       ]);
       negocioId = res[0].meta.last_row_id;
       usuarioId = res[1].meta.last_row_id;

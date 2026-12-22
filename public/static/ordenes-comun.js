@@ -17,13 +17,12 @@ export const COLOR_ESTADO = {
   completada: 'verde', cerrada: '', cancelada: '',
 };
 
-// Texto del botón que lleva a cada estado, según desde dónde se parte.
-export function textoAccion(desde, hacia) {
+// Texto del botón que lleva a cada estado.
+export function textoAccion(hacia) {
   if (hacia === 'asignada') return 'Volver a pendiente';
-  if (hacia === 'en_progreso' && desde === 'completada') return 'Reabrir';
   return {
     en_camino: 'Voy en camino', en_sitio: 'Llegué al lugar', en_progreso: 'Empezar el trabajo',
-    completada: 'Marcar completada', cerrada: 'Cerrar la orden', cancelada: 'Cancelar la orden',
+    cancelada: 'Cancelar la orden',
   }[hacia] || NOMBRE_ESTADO[hacia];
 }
 
@@ -91,15 +90,12 @@ export function resumenCierre(o, items = []) {
   const pago = o.estado_pago === 'pagado'
     ? `Pagado${o.pago_detalle || o.metodo_pago ? ' · ' + esc(o.pago_detalle || NOMBRE_METODO[o.metodo_pago] || o.metodo_pago) : ''}`
     : `${esc(NOMBRE_PAGO[o.estado_pago] || '—')}${o.pago_detalle ? ' · ' + esc(o.pago_detalle) : ''}`;
-  const pendiente = o.propuesta_estado === 'pendiente'
-    ? `<dt>Por aprobar</dt><dd>${esc(pesos(o.monto_propuesto))} propuesto por el técnico</dd>` : '';
   return `<h3>Cierre</h3>
     <dl class="datos">
       <dt>Qué se hizo</dt><dd>${esc(o.cierre_notas || '—')}</dd>
       ${o.monto_base !== null && o.monto_base !== undefined ? `<dt>Valor del servicio</dt><dd>${esc(pesos(o.monto_base))}</dd>` : ''}
       ${items.map((it) => `<dt>+ ${esc(it.concepto)}</dt><dd>${esc(pesos(it.monto))}</dd>`).join('')}
       <dt>Total final</dt><dd><b>${esc(pesos(o.monto_final))}</b></dd>
-      ${pendiente}
       <dt>Pago</dt><dd>${pago}</dd>
       ${o.monto_repuestos ? `<dt>Repuestos</dt><dd>${esc(pesos(o.monto_repuestos))}</dd>` : ''}
       ${o.monto_domicilio ? `<dt>Domicilio</dt><dd>${esc(pesos(o.monto_domicilio))}</dd>` : ''}

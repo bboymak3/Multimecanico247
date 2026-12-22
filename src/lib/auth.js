@@ -24,6 +24,10 @@ export async function crearSesion(env, request, usuario) {
   return cookieSesion(COOKIE, token, { maxAge: dias * 86400, segura: esSegura(request) });
 }
 
+// Cookies de sesión renovadas en este pedido; index.js las agrega a la respuesta.
+const renovadas = new WeakMap();
+export const cookieRenovada = (request) => renovadas.get(request) || null;
+
 export function cookieBorrada(request) {
   return cookieSesion(COOKIE, '', { maxAge: 0, segura: esSegura(request) });
 }
@@ -50,6 +54,8 @@ export async function leerSesion(env, request) {
   const dias = diasSesion(env);
   if (new Date(fila.expira).getTime() - Date.now() < (dias * 86400000) / 2) {
     await env.DB.prepare('UPDATE gp_sesiones SET expira = ? WHERE id = ?').bind(enDias(dias), fila.sesion_id).run();
+    // También se renueva la cookie; si no, el navegador la borraría al cumplir sus días aunque la sesión siga viva.
+    renovadas.set(request, cookieSesion(COOKIE, token, { maxAge: dias * 86400, segura: esSegura(request) }));
   }
 
   return {

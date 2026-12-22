@@ -2,12 +2,14 @@
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
-import { reglaAsignacion } from './negocio.js';
 import { PERSONAL, datosCliente, datosVehiculo, clienteDelNegocio, obtenerOCrearCliente, obtenerOCrearVehiculo } from './clientes.js';
-import { asegurarSeguimiento, mensajesOrden } from '../lib/mensajes.js';
+import { reglaAsignacion } from './negocio.js';
+import { mensajesOrden } from '../lib/mensajes.js';
+import { terminos, filtroOrdenes } from '../lib/busqueda.js';
+import { tokenAleatorio } from '../lib/crypto.js';
 
 export const ESTADOS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
-const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
+export const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
 
 // Estados siguientes permitidos. "asignada" y "recibida" se alcanzan asignando o quitando el técnico.
 const SIGUIENTES = {
@@ -16,7 +18,7 @@ const SIGUIENTES = {
   en_camino: ['en_sitio', 'asignada', 'cancelada'],
   en_sitio: ['en_progreso', 'cancelada'],
   en_progreso: ['cancelada'], // a "completada" se llega con el cierre del trabajo
-  completada: ['cerrada', 'en_progreso'],
+  completada: ['cancelada'], // estado antiguo: hoy el cierre pasa directo a "cerrada"; se cierra con el formulario de cierre
   cerrada: [],
   cancelada: [],
 };
@@ -26,7 +28,7 @@ const SIGUIENTES_TECNICO = {
   asignada: ['en_camino', 'en_sitio'],
   en_camino: ['en_sitio'],
   en_sitio: ['en_progreso'],
-  // De "en progreso" a "completada" el técnico pasa por el cierre del trabajo (notas, pago y foto).
+  // Desde "en el lugar" o "en progreso" el técnico cierra la orden con el formulario de cierre.
 };
 
 // Se puede cambiar o quitar el técnico mientras no haya empezado el trabajo.
@@ -56,7 +58,8 @@ async function tecnicoValido(env, negocioId, id) {
   return t;
 }
 
-async function tecnicoUnico(env, negocioId) {
+// Regla de asignación: con un solo técnico activo, la orden se le asigna sola.
+export async function tecnicoUnico(env, negocioId) {
   const r = await env.DB.prepare(
     'SELECT id, nombre FROM gp_usuarios WHERE negocio_id = ? AND activo = 1 AND es_tecnico = 1 LIMIT 2'
   )
@@ -69,7 +72,7 @@ const SELECT_ORDEN = `
   SELECT o.id, o.negocio_id, o.token_seguimiento, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
          o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
          (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
-         o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_propuesto, o.propuesta_estado, o.monto_final,
+         o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_final,
          o.completada_en, o.monto_repuestos, o.monto_domicilio, o.monto_base, o.pago_detalle,
          (SELECT lo.liquidacion_id FROM gp_liquidacion_ordenes lo WHERE lo.orden_id = o.id AND lo.activa = 1) AS liquidacion_id,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
@@ -93,6 +96,41 @@ export function evento(env, negocioId, ordenId, usuarioId, tipo, { de = null, a 
   return env.DB.prepare(
     'INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle) VALUES (?, ?, ?, ?, ?, ?, ?)'
   ).bind(negocioId, ordenId, usuarioId, tipo, de, a, detalle);
+}
+
+// Crea la orden con el siguiente número del negocio, su link de seguimiento y su historial, en una sola transacción.
+export async function insertarOrden(env, {
+  negocioId, clienteId, vehiculoId, tecnico, origen, problema, direccion, comuna, fecha,
+  montoEstimado = null, notas = null, creadoPor = null, detalleCreada = null, detalleAsignada = null,
+}) {
+  const nid = Number(negocioId);
+  const token = tokenAleatorio(18);
+  const idNueva = `(SELECT id FROM gp_ordenes WHERE negocio_id = ${nid} AND numero = (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ${nid}))`;
+  const lote = [
+    // Reserva atómica del siguiente número del negocio.
+    env.DB.prepare(
+      `INSERT INTO gp_contadores (negocio_id, ultimo_numero) VALUES (?, 1)
+       ON CONFLICT(negocio_id) DO UPDATE SET ultimo_numero = ultimo_numero + 1`
+    ).bind(nid),
+    env.DB.prepare(
+      `INSERT INTO gp_ordenes (negocio_id, numero, cliente_id, vehiculo_id, tecnico_id, estado, origen, problema, direccion, comuna,
+                               fecha_programada, monto_estimado, notas, creado_por, token_seguimiento)
+       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id, numero, estado`
+    ).bind(nid, nid, clienteId, vehiculoId, tecnico ? tecnico.id : null, tecnico ? 'asignada' : 'recibida', origen, problema,
+      direccion, comuna, fecha, montoEstimado, notas, creadoPor, token),
+    env.DB.prepare(
+      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, a_estado, detalle) VALUES (?, ${idNueva}, ?, 'creada', 'recibida', ?)`
+    ).bind(nid, creadoPor, detalleCreada),
+  ];
+  if (tecnico) {
+    lote.push(env.DB.prepare(
+      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
+       VALUES (?, ${idNueva}, ?, 'asignada', 'recibida', 'asignada', ?)`
+    ).bind(nid, creadoPor, detalleAsignada || `Asignada sola a ${tecnico.nombre} (único técnico activo)`));
+  }
+  const res = await env.DB.batch(lote);
+  return { ...res[1].results[0], token_seguimiento: token };
 }
 
 export async function crear(request, env) {
@@ -131,9 +169,7 @@ export async function crear(request, env) {
     else datosC = datosCliente(d.cliente || {}, { nombreOpcional: true });
   }
 
-  let tecnico = null;
-  if (tecnicoPedido) tecnico = await tecnicoValido(env, negocioId, tecnicoPedido);
-  else if ((await reglaAsignacion(env, negocioId)).modo === 'automatica') tecnico = await tecnicoUnico(env, negocioId);
+  const tecnico = tecnicoPedido ? await tecnicoValido(env, negocioId, tecnicoPedido) : await tecnicoUnico(env, negocioId);
 
   const cliente = clienteId || porPatente
     ? { ...(await clienteDelNegocio(env, negocioId, clienteId || porPatente)), nuevo: false }
@@ -147,38 +183,12 @@ export async function crear(request, env) {
     vehiculo = await obtenerOCrearVehiculo(env, negocioId, cliente.id, datosV);
   }
 
-  const estado = tecnico ? 'asignada' : 'recibida';
-  const idNueva = `(SELECT id FROM gp_ordenes WHERE negocio_id = ${Number(negocioId)} AND numero = (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ${Number(negocioId)}))`;
-  const lote = [
-    // Reserva atómica del siguiente número del negocio.
-    env.DB.prepare(
-      `INSERT INTO gp_contadores (negocio_id, ultimo_numero) VALUES (?, 1)
-       ON CONFLICT(negocio_id) DO UPDATE SET ultimo_numero = ultimo_numero + 1`
-    ).bind(negocioId),
-    env.DB.prepare(
-      `INSERT INTO gp_ordenes (negocio_id, numero, cliente_id, vehiculo_id, tecnico_id, estado, origen, problema, direccion, comuna,
-                               fecha_programada, monto_estimado, notas, creado_por)
-       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, 'panel', ?, ?, ?, ?, ?, ?, ?)
-       RETURNING id, numero, estado`
-    ).bind(
-      negocioId, negocioId, cliente.id, vehiculo ? vehiculo.id : null, tecnico ? tecnico.id : null, estado, problema,
-      campos.direccion || cliente.direccion || null, campos.comuna || cliente.comuna || null,
-      campos.fecha_programada, campos.monto_estimado, campos.notas, s.usuario.id
-    ),
-    env.DB.prepare(
-      `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, a_estado) VALUES (?, ${idNueva}, ?, 'creada', 'recibida')`
-    ).bind(negocioId, s.usuario.id),
-  ];
-  if (tecnico) {
-    lote.push(
-      env.DB.prepare(
-        `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
-         VALUES (?, ${idNueva}, ?, 'asignada', 'recibida', 'asignada', ?)`
-      ).bind(negocioId, s.usuario.id, tecnicoPedido ? `Asignada a ${tecnico.nombre}` : `Asignada sola a ${tecnico.nombre} (único técnico activo)`)
-    );
-  }
-  const res = await env.DB.batch(lote);
-  const orden = res[1].results[0];
+  const orden = await insertarOrden(env, {
+    negocioId, clienteId: cliente.id, vehiculoId: vehiculo ? vehiculo.id : null, tecnico, origen: 'panel', problema,
+    direccion: campos.direccion || cliente.direccion || null, comuna: campos.comuna || cliente.comuna || null,
+    fecha: campos.fecha_programada, montoEstimado: campos.monto_estimado, notas: campos.notas, creadoPor: s.usuario.id,
+    detalleAsignada: tecnicoPedido ? `Asignada a ${tecnico.nombre}` : null,
+  });
   return json({ ok: true, orden: { ...orden, tecnico_nombre: tecnico ? tecnico.nombre : null, cliente_nuevo: !!cliente.nuevo, cliente_por_patente: !!porPatente, cliente_nombre: cliente.nombre } }, 201);
 }
 
@@ -187,7 +197,7 @@ export async function listar(request, env) {
   if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
   const p = new URL(request.url).searchParams;
   const filtro = p.get('estado') || 'abiertas';
-  const q = (p.get('q') || '').trim().slice(0, 60);
+  const t = terminos(p.get('q'));
   const soloMias = !esPersonal(s) || p.get('mias') === '1';
 
   const where = ['o.negocio_id = ?'];
@@ -197,14 +207,9 @@ export async function listar(request, env) {
   else if (filtro !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(filtro, ESTADOS, 'el estado'));
   if (soloMias) where.push('o.tecnico_id = ?'), args.push(s.usuario.id);
   else if (p.get('tecnico_id')) where.push('o.tecnico_id = ?'), args.push(validar.entero(p.get('tecnico_id'), 'el técnico'));
-  if (q) {
-    const num = /^#?\d{1,7}$/.test(q) ? Number(q.replace('#', '')) : -1;
-    const digitos = q.replace(/\D/g, '');
-    const patente = q.toUpperCase().replace(/[\s.·-]/g, '');
-    where.push(`(o.numero = ? OR instr(lower(c.nombre), lower(?)) > 0 OR (? <> '' AND instr(c.telefono, ?) > 0) OR (? <> '' AND instr(v.patente, ?) > 0))`);
-    const dg = digitos.length >= 3 ? digitos : '';
-    const pt = patente.length >= 3 ? patente : '';
-    args.push(num, q, dg, dg, pt, pt);
+  if (t.q) {
+    const f = filtroOrdenes(t);
+    where.push(f.sql), args.push(...f.args);
   }
   const filas = await env.DB.prepare(`${SELECT_ORDEN} WHERE ${where.join(' AND ')} ORDER BY o.id DESC LIMIT 200`)
     .bind(...args)
@@ -240,7 +245,6 @@ export async function ver(request, env, id) {
   const fotos = (await env.DB.prepare(
     'SELECT id, tipo, etapa, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
   ).bind(o.id, s.negocio.id).all()).results;
-  await asegurarSeguimiento(env, o);
   const mensajes = mensajesOrden(o, { negocio: s.negocio, origen: new URL(request.url).origin, personal: esPersonal(s), usuarioId: s.usuario.id });
   let tecnicos = [];
   if (esPersonal(s)) {
@@ -261,7 +265,6 @@ export async function ver(request, env, id) {
     puede_editar_dinero: esPersonal(s) && o.estado !== 'cancelada' && !o.liquidacion_id,
     puede_cerrar_trabajo: ['en_sitio', 'en_progreso', 'completada'].includes(o.estado) && (esPersonal(s) || o.tecnico_id === s.usuario.id) && !o.liquidacion_id,
     puede_subir_fotos: puedeSubirFotos(s, o),
-    puede_decidir_monto: esPersonal(s) && o.propuesta_estado === 'pendiente',
     es_personal: esPersonal(s),
     mensajes,
     tecnicos,
@@ -319,23 +322,12 @@ export async function cambiarEstado(request, env, id) {
     throw new HttpError(409, 'Ese cambio de estado no está permitido desde el estado actual.', { campo: 'estado' });
   }
   if (a === 'cancelada' && !nota) throw new HttpError(400, 'Escribe el motivo de la cancelación.', { campo: 'nota' });
-  if (a === 'en_progreso' && o.liquidacion_id) {
-    throw new HttpError(409, 'Esta orden ya se liquidó al técnico. Anula la liquidación para reabrirla.');
-  }
-  if (a === 'cerrada' && o.propuesta_estado === 'pendiente') {
-    throw new HttpError(409, 'Primero aprueba o rechaza el monto que propuso el técnico.');
-  }
+  // Los estados se avanzan aquí; el cierre (con total, notas y pago) va por el formulario de cierre.
   const ahora = ahoraIso();
-  const cerrada = ['cerrada', 'cancelada'].includes(a) ? ahora : null;
-  const completa = a === 'completada';
   const res = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE gp_ordenes SET estado = ?, actualizado_en = ?, cerrada_en = ?,
-              completada_en = CASE WHEN ? THEN ? ELSE completada_en END,
-              completada_por = CASE WHEN ? THEN ? ELSE completada_por END,
-              monto_final = CASE WHEN ? AND monto_final IS NULL THEN monto_estimado ELSE monto_final END
-        WHERE id = ? AND negocio_id = ? AND estado = ?`
-    ).bind(a, ahora, cerrada, completa ? 1 : 0, ahora, completa ? 1 : 0, s.usuario.id, completa ? 1 : 0, o.id, s.negocio.id, o.estado),
+      'UPDATE gp_ordenes SET estado = ?, actualizado_en = ?, cerrada_en = ? WHERE id = ? AND negocio_id = ? AND estado = ?'
+    ).bind(a, ahora, a === 'cancelada' ? ahora : null, o.id, s.negocio.id, o.estado),
     env.DB.prepare(
       `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
        SELECT ?, ?, ?, 'estado', ?, ?, ? WHERE changes() > 0`

@@ -11,11 +11,19 @@ async function cargarNegocios() {
   tb.innerHTML = r.negocios.length ? '' : '<tr><td colspan="5" class="vacio">Todavía no hay negocios.</td></tr>';
   for (const n of r.negocios) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td><b>${esc(n.nombre)}</b><div class="ayuda">/n/${esc(n.slug)}/ · ${esc(n.comuna || '')}</div></td>
+    const links = [
+      ['Panel', `${location.origin}/n/${n.slug}/`],
+      ['App de técnicos', `${location.origin}/n/${n.slug}/tecnicos/`],
+      ['Orden Express', `${location.origin}/n/${n.slug}/orden-express/`],
+    ];
+    tr.innerHTML = `<td><b>${esc(n.nombre)}</b>${n.comuna ? `<div class="ayuda">${esc(n.comuna)}</div>` : ''}
+      <div class="links-negocio">${links.map(([t, u]) => `<div class="link-negocio"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>
+        <button type="button" class="chico" data-copiar="${esc(u)}">Copiar</button></div>`).join('')}</div></td>
       <td>${esc(n.dueno || '—')}</td><td>${n.tecnicos_activos}</td>
       <td><span class="etiqueta ${ETIQUETA[n.estado]}">${esc(n.estado)}</span></td>
-      <td><button class="chico" type="button">${n.estado === 'activo' ? 'Suspender' : 'Activar'}</button></td>`;
-    tr.querySelector('button').addEventListener('click', async () => {
+      <td><button class="chico estado-negocio" type="button">${n.estado === 'activo' ? 'Suspender' : 'Activar'}</button></td>`;
+    for (const b of tr.querySelectorAll('[data-copiar]')) b.addEventListener('click', () => copiar(b.dataset.copiar, b));
+    tr.querySelector('button.estado-negocio').addEventListener('click', async () => {
       const nuevo = n.estado === 'activo' ? 'suspendido' : 'activo';
       if (nuevo === 'suspendido' && !confirm(`¿Suspender ${n.nombre}? Sus usuarios no podrán entrar hasta que lo actives.`)) return;
       try { await api('POST', `/api/v1/admin/negocios/${n.id}/estado`, { estado: nuevo }); cargarNegocios(); }

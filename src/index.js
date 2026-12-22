@@ -1,6 +1,6 @@
-// multimecanico247 multi-negocio · Worker principal (fases 1 a 5: acceso, órdenes, Orden Express, cierre y finanzas).
+// multimecanico247 multi-negocio · Worker principal: acceso, órdenes, Orden Express, cierre, finanzas y mensajes de WhatsApp.
 import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
-import { leerSesion, inicioPara } from './lib/auth.js';
+import { leerSesion, inicioPara, cookieRenovada } from './lib/auth.js';
 import * as auth from './routes/auth.js';
 import * as invitaciones from './routes/invitaciones.js';
 import * as registro from './routes/registro.js';
@@ -50,7 +50,6 @@ const RUTAS = [
   ['POST', '/api/v1/ordenes/:id/notas', ordenes.agregarNota],
   ['POST', '/api/v1/ordenes/:id/fotos', trabajo.subirFoto],
   ['POST', '/api/v1/ordenes/:id/cierre', trabajo.cerrarTrabajo],
-  ['POST', '/api/v1/ordenes/:id/monto', trabajo.decidirMonto],
 
   ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
   ['GET', '/api/v1/admin/ordenes', admin.listarOrdenes],
@@ -89,7 +88,13 @@ function coincide(patron, ruta) {
   if (a.length !== b.length) return null;
   const params = [];
   for (let i = 0; i < a.length; i++) {
-    if (a[i].startsWith(':')) params.push(decodeURIComponent(b[i]));
+    if (a[i].startsWith(':')) {
+      try {
+        params.push(decodeURIComponent(b[i]));
+      } catch {
+        return null; // %XX mal formado: la ruta no coincide
+      }
+    }
     else if (a[i] !== b[i]) return null;
   }
   return params;
@@ -170,7 +175,11 @@ async function paginas(request, env, ruta) {
   }
 
   // Las pantallas internas solo se sirven a través de las rutas de arriba.
-  if (ruta.startsWith('/_p/')) return new Response('No encontrado', { status: 404 });
+  let decodificada = ruta;
+  try { decodificada = decodeURIComponent(ruta); } catch { /* se sirve como 404 abajo */ }
+  if (ruta.startsWith('/_p/') || decodificada.startsWith('/_p/') || decodificada.includes('/../')) {
+    return new Response('No encontrado', { status: 404 });
+  }
 
   // Archivos estáticos (CSS, JS, íconos).
   const r = await servirEstatico(env, request);
@@ -181,8 +190,12 @@ export default {
   async fetch(request, env) {
     const ruta = new URL(request.url).pathname;
     try {
-      if (ruta.startsWith('/api/')) return await api(request, env, ruta);
-      return await paginas(request, env, ruta);
+      const r = ruta.startsWith('/api/') ? await api(request, env, ruta) : await paginas(request, env, ruta);
+      const cookie = cookieRenovada(request);
+      if (!cookie || r.headers.has('Set-Cookie')) return r;
+      const conCookie = new Response(r.body, r);
+      conCookie.headers.append('Set-Cookie', cookie);
+      return conCookie;
     } catch (err) {
       if (ruta.startsWith('/api/')) return errorJson(err);
       console.error('Error en página:', err && err.stack ? err.stack : err);
