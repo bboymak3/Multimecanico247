@@ -16,10 +16,10 @@ async function cargarResumen() {
     cifra('Ingresos del mes', pesos(r.ingresos)),
     cifra('Cobrado', pesos(r.cobrado)),
     cifra('Por cobrar (hoy)', `${pesos(r.por_cobrar.total)} · ${r.por_cobrar.ordenes}`),
-    cifra('Pago a técnicos', pesos(r.pago_tecnicos)),
+    ...(r.trabaja_solo && !r.pago_tecnicos ? [] : [cifra('Pago a técnicos', pesos(r.pago_tecnicos))]),
     cifra('Repuestos', pesos(r.repuestos)),
     cifra('Gastos', pesos(r.gastos)),
-    cifra('Utilidad estimada', pesos(r.utilidad), 'destacada'),
+    cifra(r.trabaja_solo ? 'Tu ganancia estimada' : 'Utilidad estimada', pesos(r.utilidad), 'destacada'),
   ].join('');
   $('#fz-tecnicos').innerHTML = r.por_tecnico.length
     ? r.por_tecnico.map((t) => `<tr><td>${esc(t.nombre)}</td><td>${t.ordenes}</td><td>${esc(pesos(t.generado))}</td><td>${esc(pesos(t.a_pagar))}</td></tr>`).join('')
@@ -35,7 +35,7 @@ async function cargarLiquidar() {
   }
   box.innerHTML = r.tecnicos.map((t) => `
     <div class="liq" data-tecnico="${t.tecnico_id}">
-      <div class="cabecera"><h3>${esc(t.nombre)} · ${esc(String(t.comision_porcentaje))} %</h3></div>
+      <div class="cabecera"><h3>${esc(t.nombre)} · ${esc(String(t.comision_porcentaje))} %${t.trabaja_solo ? ' (trabajas solo)' : ''}</h3></div>
       ${t.ordenes.length ? `<div class="tabla-scroll"><table>
         <thead><tr><th></th><th>N°</th><th>Cliente</th><th>Total</th><th>Repuestos</th><th>Base</th><th>Comisión</th><th>Domicilio</th></tr></thead>
         <tbody>${t.ordenes.map((o) => `<tr>

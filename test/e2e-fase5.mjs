@@ -175,4 +175,28 @@ r = await B.pedir('POST', '/api/v1/finanzas/adelantos', { tecnico_id: ana.id, mo
 assert.equal(r.status, 404);
 ok('otro negocio no ve ni toca finanzas, técnicos ni liquidaciones ajenas');
 
+// 9. Negocio de un solo técnico: el dueño trabaja solo y su comisión es 100 %.
+r = await B.pedir('GET', '/api/v1/negocio/usuarios');
+const duenoB = r.data.usuarios.find((u) => u.rol === 'dueno');
+assert.equal(duenoB.trabaja_solo, true); assert.equal(duenoB.comision_efectiva, 100);
+r = await B.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Solo', telefono: telAzar(72000000) }, problema: 'Servicio', monto_estimado: 50000 });
+const oSolo = r.data.orden.id;
+assert.equal(r.data.orden.tecnico_nombre, duenoB.nombre, 'se asigna sola al dueño');
+for (const e of ['en_camino', 'en_sitio']) await B.pedir('POST', `/api/v1/ordenes/${oSolo}/estado`, { estado: e });
+r = await B.pedir('POST', `/api/v1/ordenes/${oSolo}/cierre`, { monto_base: 50000, items: [], notas: 'Listo', pagado: true, metodo_pago: 'efectivo' });
+assert.equal(r.status, 200, JSON.stringify(r.data));
+r = await B.pedir('GET', '/api/v1/finanzas/por-liquidar');
+assert.equal(r.data.tecnicos[0].comision_porcentaje, 100); assert.equal(r.data.tecnicos[0].total_pago, 50000);
+r = await B.pedir('GET', '/api/v1/finanzas/resumen');
+assert.equal(r.data.trabaja_solo, true); assert.equal(r.data.pago_tecnicos, 0); assert.equal(r.data.utilidad, 50000);
+r = await B.pedir('GET', '/api/v1/mis-ganancias');
+assert.equal(r.data.comision_porcentaje, 100); assert.equal(r.data.trabaja_solo, true); assert.equal(r.data.por_cobrar.total, 50000);
+// Con un segundo técnico activo ya no trabaja solo: vuelve a su comisión guardada.
+r = await B.pedir('POST', '/api/v1/negocio/invitaciones', { rol: 'tecnico', nota: 'Beto' });
+r = await new Cliente().pedir('POST', '/api/v1/registro', { inv: tokenDe(r.data.invitacion.link), usuario: { nombre: 'Beto Técnico', telefono: telAzar(81000000), password: 'tecnico123' } });
+assert.equal(r.status, 201);
+r = await B.pedir('GET', '/api/v1/finanzas/por-liquidar');
+assert.equal(r.data.tecnicos[0].comision_porcentaje, 40); assert.equal(r.data.tecnicos[0].trabaja_solo, false);
+ok('si el dueño es el único técnico, su comisión es 100 %; con otro técnico vuelve a la suya');
+
 console.log(`\nTodas las pruebas de la fase 5 pasaron (${paso}).`);

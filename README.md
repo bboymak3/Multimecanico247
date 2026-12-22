@@ -50,7 +50,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 
 ## Fase 5: finanzas y liquidaciones
 
-- Pestaña **Finanzas** del panel (solo el dueño), con la regla de globalprov2: el técnico gana su comisión (40 % por defecto, editable por técnico en Equipo) sobre la mano de obra, es decir, el total menos repuestos y domicilio; el domicilio es 100 % para él; los repuestos no dan comisión.
+- Pestaña **Finanzas** del panel (solo el dueño), con la regla de globalprov2: el técnico gana su comisión (40 % por defecto, editable por técnico en Equipo) sobre la mano de obra, es decir, el total menos repuestos y domicilio; el domicilio es 100 % para él; los repuestos no dan comisión. Si el dueño es el único técnico activo, trabaja solo: su comisión es 100 % automáticamente y no se resta de la utilidad, porque es su propia ganancia. Al sumar otro técnico activo vuelve la comisión guardada de cada uno.
 - **Resumen del mes:** ingresos, cobrado, lo que falta cobrar, pago a técnicos, repuestos, gastos y utilidad estimada, más el detalle por técnico.
 - **Por pagar:** las órdenes terminadas sin liquidar de cada técnico, para marcar cuáles pagar. Al registrar el pago se descuentan sus adelantos; si los adelantos superan lo ganado, se paga 0 y el saldo queda como adelanto pendiente. Un pago se puede anular y sus órdenes y adelantos vuelven a quedar pendientes. Una orden pagada no se paga dos veces ni cambia sus montos.
 - **Adelantos** y **gastos** del negocio por categoría.

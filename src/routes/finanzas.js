@@ -18,6 +18,18 @@ export function calcular(o, porcentaje) {
   return { monto_final: final, monto_repuestos: repuestos, monto_domicilio: domicilio, base, comision, pago: comision + domicilio };
 }
 
+// Comisión que corresponde a cada técnico. Si el dueño es el único técnico activo del negocio,
+// trabaja solo y todo es para él: 100 %. Si no, la comisión guardada de cada uno (40 % por defecto).
+export async function porcentajes(env, negocioId) {
+  const r = (await env.DB.prepare(
+    'SELECT id, rol FROM gp_usuarios WHERE negocio_id = ? AND activo = 1 AND es_tecnico = 1 LIMIT 2'
+  ).bind(negocioId).all()).results;
+  const solo = r.length === 1 && r[0].rol === 'dueno' ? r[0].id : null;
+  const pct = (id, guardado) => (solo !== null && id === solo ? 100 : guardado ?? 40);
+  pct.solo = solo;
+  return pct;
+}
+
 // Mes AAAA-MM; por defecto el actual en Chile.
 function mesValido(v) {
   if (!v) {
@@ -82,10 +94,12 @@ export async function resumen(request, env) {
         AND substr(datetime(o.completada_en, ?), 1, 7) = ?`
   ).bind(nid, off, mes).all()).results;
 
-  let ingresos = 0, cobrado = 0, repuestos = 0, comisiones = 0, domicilios = 0;
+  const pct = await porcentajes(env, nid);
+  let ingresos = 0, cobrado = 0, repuestos = 0, comisiones = 0, domicilios = 0, pagoDueno = 0;
   const porTecnico = new Map();
   for (const o of ordenes) {
-    const c = calcular(o, o.comision_porcentaje ?? 40);
+    const c = calcular(o, pct(o.tecnico_id, o.comision_porcentaje));
+    if (pct.solo !== null && o.tecnico_id === pct.solo) pagoDueno += c.pago;
     ingresos += c.monto_final;
     cobrado += Number(o.monto_cobrado || 0);
     repuestos += c.monto_repuestos;
@@ -115,9 +129,11 @@ export async function resumen(request, env) {
     ingresos,
     cobrado,
     repuestos,
-    pago_tecnicos: comisiones + domicilios,
+    trabaja_solo: pct.solo !== null,
+    // Si el dueño trabaja solo, lo que "se paga" a sí mismo es su propia ganancia, no un costo.
+    pago_tecnicos: comisiones + domicilios - pagoDueno,
     gastos: totalGastos,
-    utilidad: ingresos - repuestos - comisiones - domicilios - totalGastos,
+    utilidad: ingresos - repuestos - (comisiones + domicilios - pagoDueno) - totalGastos,
     gastos_por_categoria: gastos,
     por_tecnico: [...porTecnico.values()].sort((a, b) => b.generado - a.generado),
     por_cobrar: { ordenes: deuda.n, total: deuda.total },
@@ -130,9 +146,10 @@ export async function porLiquidar(request, env) {
   const s = await dueno(env, request);
   const ordenes = await ordenesPorLiquidar(env, s.negocio.id);
   const adelantos = await adelantosPendientes(env, s.negocio.id);
+  const pct = await porcentajes(env, s.negocio.id);
   const tecnicos = new Map();
-  const fila = (id, nombre, pct) => {
-    if (!tecnicos.has(id)) tecnicos.set(id, { tecnico_id: id, nombre, comision_porcentaje: pct, ordenes: [], bloqueadas: [], adelantos: [], total_pago: 0, total_adelantos: 0 });
+  const fila = (id, nombre, guardado) => {
+    if (!tecnicos.has(id)) tecnicos.set(id, { tecnico_id: id, nombre, comision_porcentaje: pct(id, guardado), trabaja_solo: id === pct.solo, ordenes: [], bloqueadas: [], adelantos: [], total_pago: 0, total_adelantos: 0 });
     return tecnicos.get(id);
   };
   for (const o of ordenes) {
@@ -142,7 +159,7 @@ export async function porLiquidar(request, env) {
       t.bloqueadas.push({ ...item, motivo: o.propuesta_estado === 'pendiente' ? 'Monto propuesto por aprobar' : 'Sin monto final' });
       continue;
     }
-    const c = calcular(o, o.comision_porcentaje);
+    const c = calcular(o, t.comision_porcentaje);
     t.ordenes.push({ ...item, ...c });
     t.total_pago += c.pago;
   }
@@ -181,7 +198,7 @@ export async function liquidar(request, env) {
     throw new HttpError(409, 'Alguna orden tiene el monto por aprobar o sin monto final.');
   }
 
-  const pct = tecnico.comision_porcentaje;
+  const pct = (await porcentajes(env, nid))(tecnico.id, tecnico.comision_porcentaje);
   const calc = elegidas.map((o) => ({ o, c: calcular(o, pct) }));
   const totalBase = calc.reduce((a, x) => a + x.c.base, 0);
   const totalComision = calc.reduce((a, x) => a + x.c.comision, 0);
@@ -360,13 +377,15 @@ export async function misGanancias(request, env) {
   const s = await exigirSesion(env, request);
   if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
   const yo = await env.DB.prepare('SELECT comision_porcentaje FROM gp_usuarios WHERE id = ?').bind(s.usuario.id).first();
+  const porc = await porcentajes(env, s.negocio.id);
+  const miPct = porc(s.usuario.id, yo.comision_porcentaje);
   const ordenes = await ordenesPorLiquidar(env, s.negocio.id, s.usuario.id);
   let porCobrar = 0;
   let listas = 0;
   let porAprobar = 0;
   for (const o of ordenes) {
     if (o.propuesta_estado === 'pendiente' || o.monto_final === null) { porAprobar++; continue; }
-    porCobrar += calcular(o, yo.comision_porcentaje).pago;
+    porCobrar += calcular(o, miPct).pago;
     listas++;
   }
   const adelantos = await adelantosPendientes(env, s.negocio.id, s.usuario.id);
@@ -378,7 +397,8 @@ export async function misGanancias(request, env) {
   ).bind(s.negocio.id, s.usuario.id).all()).results;
   return json({
     ok: true,
-    comision_porcentaje: yo.comision_porcentaje,
+    comision_porcentaje: miPct,
+    trabaja_solo: porc.solo === s.usuario.id,
     por_cobrar: { ordenes: listas, total: porCobrar, adelantos: totalAdelantos, neto: Math.max(0, porCobrar - totalAdelantos), por_aprobar: porAprobar },
     liquidaciones,
   });

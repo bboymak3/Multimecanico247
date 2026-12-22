@@ -43,7 +43,7 @@ async function cargarUsuarios() {
     tr.innerHTML = `<td><b>${esc(u.nombre)}</b>${esYo ? ' (tú)' : ''}<div class="ayuda">${esc(u.telefono || '')} ${esc(u.email || '')}</div></td>
       <td>${esc(NOMBRE_ROL[u.rol] || u.rol)}</td>
       <td><input type="checkbox" class="tec" ${u.es_tecnico ? 'checked' : ''} ${yo.rol !== 'dueno' ? 'disabled' : ''} aria-label="Cuenta como técnico"></td>
-      <td>${u.es_tecnico ? `<input type="number" class="comision angosto-num" min="0" max="100" step="1" value="${u.comision_porcentaje}" ${yo.rol !== 'dueno' ? 'disabled' : ''} aria-label="Comisión en porcentaje"> %` : '—'}</td>
+      <td>${u.trabaja_solo ? '100 %<div class="ayuda">trabajas solo, todo es para ti</div>' : u.es_tecnico ? `<input type="number" class="comision angosto-num" min="0" max="100" step="1" value="${u.comision_porcentaje}" ${yo.rol !== 'dueno' ? 'disabled' : ''} aria-label="Comisión en porcentaje"> %` : '—'}</td>
       <td><span class="etiqueta ${u.activo ? 'verde' : 'roja'}">${u.activo ? 'Activo' : 'Desactivado'}</span></td>
       <td>${yo.rol === 'dueno' && !esYo ? `<button class="chico act" type="button">${u.activo ? 'Desactivar' : 'Activar'}</button>` : ''}</td>`;
     const cambiar = async (cambios) => {

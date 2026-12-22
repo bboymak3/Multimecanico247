@@ -2,6 +2,7 @@
 import { json, leerJson, HttpError, ahoraIso, ipDe } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion, auditar } from '../lib/auth.js';
+import { porcentajes } from './finanzas.js';
 
 function links(origen, slug) {
   return {
@@ -69,7 +70,9 @@ export async function listarUsuarios(request, env) {
   )
     .bind(s.negocio.id)
     .all();
-  return json({ ok: true, usuarios: results, asignacion: await reglaAsignacion(env, s.negocio.id) });
+  const pct = await porcentajes(env, s.negocio.id);
+  const usuarios = results.map((u) => ({ ...u, comision_efectiva: pct(u.id, u.comision_porcentaje), trabaja_solo: u.id === pct.solo }));
+  return json({ ok: true, usuarios, asignacion: await reglaAsignacion(env, s.negocio.id) });
 }
 
 export async function actualizarUsuario(request, env, id) {
