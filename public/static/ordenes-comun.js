@@ -53,7 +53,9 @@ export function linkWhatsApp(telefono) {
   return 'https://wa.me/' + String(telefono || '').replace(/\D/g, '');
 }
 
-export function linkMapa(direccion, comuna) {
+// Con punto GPS se abre ese punto; si no, se busca la dirección.
+export function linkMapa(direccion, comuna, o = {}) {
+  if (o.lat && o.lng) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.lat},${o.lng}`)}`;
   const q = [direccion, comuna].filter(Boolean).join(', ');
   return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : null;
 }

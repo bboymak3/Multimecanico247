@@ -71,6 +71,22 @@ $('#otras').addEventListener('click', (e) => {
   pintarOtras();
 });
 
+// Ubicación opcional: solo si el cliente toca el botón y da permiso. Ayuda al técnico a llegar.
+$('#x-ubicacion').addEventListener('click', () => {
+  const msg = $('#x-ubicacion-msg');
+  if (!navigator.geolocation) { msg.textContent = 'Tu teléfono no permite compartir la ubicación.'; return; }
+  msg.textContent = 'Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      $('#x-lat').value = p.coords.latitude.toFixed(6);
+      $('#x-lng').value = p.coords.longitude.toFixed(6);
+      msg.textContent = 'Ubicación lista. Se enviará con tu pedido.';
+    },
+    () => { msg.textContent = 'No se pudo obtener la ubicación. Puedes enviar el pedido igual.'; },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+  );
+});
+
 $('#form-express').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;

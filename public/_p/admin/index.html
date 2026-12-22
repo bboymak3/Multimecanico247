@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Administrador general · multimecanico247</title>
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -60,6 +61,24 @@
   </section>
 
   <section class="tarjeta">
+    <h2>Agenda de todos los negocios</h2>
+    <p class="ayuda">Solo para mirar. Usa el filtro de negocio y de técnico de arriba. Cada negocio mueve sus fechas desde su panel.</p>
+    <div id="a-leyenda"></div>
+    <div id="a-cal"></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Mapa de todos los negocios</h2>
+    <div class="fila-4 filtros">
+      <div><label for="am-comuna">Comuna</label><select id="am-comuna"><option value="">Todas las comunas</option></select></div>
+      <div><label for="am-desde">Desde</label><input id="am-desde" type="date"></div>
+      <div><label for="am-hasta">Hasta</label><input id="am-hasta" type="date"></div>
+      <div><label>&nbsp;</label><button type="button" id="am-ver" class="chico">Mostrar mapa</button></div>
+    </div>
+    <div id="am-mapa"></div>
+  </section>
+
+  <section class="tarjeta">
     <h2>Clientes de todos los negocios</h2>
     <p class="ayuda">Usa el mismo filtro de negocio de arriba.</p>
     <div><label for="a-qc">Buscar</label><input id="a-qc" placeholder="Nombre, celular o patente" maxlength="60"></div>
@@ -72,6 +91,8 @@
     <div class="tabla-scroll"><table><thead><tr><th>Nota</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody id="invitaciones"></tbody></table></div>
   </section>
 </main>
+<script src="/static/vendor/leaflet.js" defer></script>
 <script type="module" src="/static/admin.js"></script>
+<script type="module" src="/static/admin-agenda.js"></script>
 </body>
 </html>

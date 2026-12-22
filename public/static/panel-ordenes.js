@@ -3,6 +3,7 @@ import { $, api, esc, fecha, mostrarError, datosFormulario } from './comun.js';
 import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 import { mostrarVista } from './panel.js';
+import { TIPOS } from './agenda-comun.js';
 
 let tecnicos = [];
 let dueno = null; // { telefono } del dueño de la patente encontrada en la orden nueva
@@ -189,6 +190,7 @@ $('#form-orden').addEventListener('submit', async (e) => {
       comuna: d.comuna,
       fecha_programada: d.fecha_programada,
       monto_estimado: d.monto_estimado,
+      tipo_servicio: d.tipo_servicio || null,
       tecnico_id: d.tecnico_id || null,
       notas: d.notas,
     });
@@ -208,7 +210,7 @@ export async function abrirOrden(id, aviso = '') {
   mostrarVista('ordenes');
   const r = await api('GET', `/api/v1/ordenes/${id}`);
   const o = r.orden;
-  const mapa = linkMapa(o.direccion, o.comuna);
+  const mapa = linkMapa(o.direccion, o.comuna, o);
   const box = $('#detalle');
   box.innerHTML = `
     <div class="cabecera"><h2>Orden #${o.numero} ${etiquetaEstado(o.estado)}${etiquetaOrigen(o)}</h2><button type="button" class="chico" id="d-cerrar">Cerrar</button></div>
@@ -219,6 +221,8 @@ export async function abrirOrden(id, aviso = '') {
       <dt>Dirección</dt><dd>${esc([o.direccion, o.comuna].filter(Boolean).join(', ') || '—')}</dd>
       <dt>Problema</dt><dd>${esc(o.problema)}</dd>
       <dt>Programada</dt><dd>${esc(fechaProgramada(o.fecha_programada))}</dd>
+      <dt>Tipo de servicio</dt><dd>${esc(TIPOS[o.tipo_servicio] || 'Sin tipo')}</dd>
+      ${o.lat ? `<dt>Ubicación</dt><dd>${o.ubicacion_origen === 'cierre' ? 'GPS del técnico al cerrar' : 'Compartida por el cliente'}</dd>` : ''}
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       <dt>Técnico</dt><dd>${esc(o.tecnico_nombre || 'Sin asignar')}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
@@ -270,6 +274,8 @@ export async function abrirOrden(id, aviso = '') {
             <div><label for="e-fecha">Fecha y hora programada</label><input id="e-fecha" name="fecha_programada" type="datetime-local" value="${esc(o.fecha_programada && o.fecha_programada.length > 10 ? o.fecha_programada : o.fecha_programada ? o.fecha_programada + 'T09:00' : '')}"></div>
             <div><label for="e-monto">Monto estimado (CLP)</label><input id="e-monto" name="monto_estimado" inputmode="numeric" value="${o.monto_estimado ?? ''}"></div>
           </div>
+          <label for="e-tipo">Tipo de servicio</label><select id="e-tipo" name="tipo_servicio">${[['', 'Sin tipo'], ...Object.entries(TIPOS).filter(([k]) => k !== 'bloqueo')]
+            .map(([k, t]) => `<option value="${k}" ${(o.tipo_servicio || '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
           <label for="e-notas">Notas internas</label><textarea id="e-notas" name="notas" rows="2" maxlength="2000">${esc(o.notas || '')}</textarea>
           <button class="primario" type="submit">Guardar cambios</button>
         </form>

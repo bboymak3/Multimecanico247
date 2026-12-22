@@ -72,6 +72,17 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - La lista de negocios muestra los links de cada uno (panel, app de técnicos y Orden Express) con botón para copiar. Las contraseñas nunca se muestran: se guardan cifradas.
 - También muestra con qué celular o email entra el dueño y el botón **Link para cambiar contraseña**: crea un link de un solo uso que vence en 2 horas, donde el dueño elige su contraseña nueva. Al usarlo se cierran sus sesiones abiertas. Migración 0006: tabla `gp_restablecer` (solo guarda el hash del link).
 
+## Fase 7: agenda, eventos y mapa
+
+- **Tipo de servicio** en cada orden: Taller, Domicilio, Inspección, Urgencia u Otro (las de Orden Express quedan como Domicilio). Da el color en la agenda.
+- **Agenda** (pestaña del panel): órdenes con fecha programada y eventos propios, en vistas Mes, Semana, Día y Lista, con filtros por técnico, tipo y estado. En el computador se arrastra una orden o un evento a otro día; en el celular se cambia la fecha desde la orden o el evento.
+- **Eventos propios** (dueño u operador): citas, días bloqueados o recordatorios, para un técnico o para todo el equipo (tabla `gp_agenda`).
+- **Mapa** (pestaña del panel): órdenes del rango de fechas con filtros por comuna, estado y técnico. Las que tienen punto GPS salen en su punto; las demás, en el centro de su comuna con el número de órdenes, como en globalprov2. Usa Leaflet alojado en `/static/vendor` y teselas de OpenStreetMap; no se envía ninguna dirección a servicios externos ni hay costo.
+- **GPS al cerrar la orden:** si cierra el técnico asignado, la app guarda la ubicación de su celular (si da permiso; si no, se cierra igual). En la Orden Express el cliente puede compartir su ubicación, opcional.
+- **Administrador general:** agenda y mapa de todos los negocios con filtro por negocio y técnico, solo para mirar.
+- **App de técnicos:** "Mi agenda" con sus órdenes con fecha y los eventos suyos o de todo el equipo.
+- Migración 0007: columnas `tipo_servicio`, `lat`, `lng`, `ubicacion_origen` y `ubicacion_en` en `gp_ordenes`, y la tabla `gp_agenda`.
+
 ## Estructura
 
 ```
@@ -81,6 +92,7 @@ migrations/0003_express.sql  link de seguimiento, fotos (gp_fotos) y límites de
 migrations/0004_cierre.sql   etapa de las fotos y datos del cierre del trabajo
 migrations/0005_finanzas.sql comisiones, liquidaciones, adelantos, gastos e ítems del cierre
 migrations/0006_restablecer.sql links de un solo uso para cambiar la contraseña
+migrations/0007_agenda_mapa.sql tipo de servicio, ubicación GPS y eventos de la agenda
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
 src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express, trabajo, finanzas
@@ -93,6 +105,8 @@ test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y 
 test/e2e-fase5.mjs           prueba de punta a punta de finanzas, liquidaciones, adelantos y gastos
 test/e2e-fase6.mjs           prueba de punta a punta de los mensajes de WhatsApp
 test/e2e-admin-vista.mjs     prueba de la vista general del administrador, el filtro por técnico y las rutas internas
+test/e2e-fase7.mjs           prueba de punta a punta de la agenda, los eventos, el mapa y el GPS al cerrar
+public/static/vendor/        Leaflet 1.9.4 (licencia BSD-2, ver leaflet-LICENSE.txt)
 src/lib/busqueda.js          búsqueda por nombre, número, celular o patente compartida por las listas
 src/lib/mensajes.js          textos de los mensajes de WhatsApp ya escritos
 ```
@@ -115,6 +129,7 @@ BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase4.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase5.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase6.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-admin-vista.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase7.mjs
 ```
 
 ## Despliegue

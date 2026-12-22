@@ -5,6 +5,7 @@ import { validar } from '../lib/validar.js';
 import { tokenAleatorio } from '../lib/crypto.js';
 import { exigirSesion } from '../lib/auth.js';
 import { insertarOrden, tecnicoUnico } from './ordenes.js';
+import { coordenadas } from '../lib/servicio.js';
 import { obtenerOCrearCliente } from './clientes.js';
 
 export const TIPOS_FOTO = ['frontal', 'trasera', 'izquierda', 'derecha', 'tablero', 'otra'];
@@ -85,6 +86,8 @@ export async function crear(request, env, slug) {
   const email = validar.email(campo('email'), 'tu email', { opcional: true });
   const problema = validar.texto(campo('problema'), 'el problema', { max: 2000, opcional: true });
   const fecha = validar.fechaHora(campo('fecha_deseada'), 'la fecha deseada');
+  // Ubicación opcional: solo si el cliente tocó "Compartir mi ubicación".
+  const ubicacion = coordenadas(campo('lat'), campo('lng'));
 
   // Fotos opcionales: hasta 8, de 2 MB como máximo, solo WebP, JPEG o PNG reales.
   const fotos = [];
@@ -134,7 +137,7 @@ export async function crear(request, env, slug) {
   const nid = Number(negocio.id);
   const orden = await insertarOrden(env, {
     negocioId: nid, clienteId: cliente.id, vehiculoId: vehiculo.id, tecnico, origen: 'express',
-    problema: problema || 'Sin descripción del cliente', direccion, comuna, fecha,
+    problema: problema || 'Sin descripción del cliente', direccion, comuna, fecha, tipo: 'domicilio', ubicacion,
     detalleCreada: ['Pedido por Orden Express', nombre ? null : 'el cliente no dejó su nombre', avisoPatente].filter(Boolean).join('. '),
   });
 

@@ -2,6 +2,7 @@
 import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
 import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
+import { crearCalendario, TIPOS } from './agenda-comun.js';
 
 let filtro = 'abiertas';
 $('#salir').addEventListener('click', salir);
@@ -39,7 +40,7 @@ async function cargar() {
 async function abrir(id, aviso = '') {
   const r = await api('GET', `/api/v1/ordenes/${id}`);
   const o = r.orden;
-  const mapa = linkMapa(o.direccion, o.comuna);
+  const mapa = linkMapa(o.direccion, o.comuna, o);
   const box = $('#detalle');
   box.innerHTML = `
     <div class="cabecera"><h2>Orden #${o.numero}</h2><button type="button" class="chico" id="volver">Volver</button></div>
@@ -53,6 +54,7 @@ async function abrir(id, aviso = '') {
       <dt>Dirección</dt><dd>${esc([o.direccion, o.comuna].filter(Boolean).join(', ') || '—')}</dd>
       <dt>Problema</dt><dd>${esc(o.problema)}</dd>
       <dt>Programada</dt><dd>${esc(fechaProgramada(o.fecha_programada))}</dd>
+      <dt>Tipo de servicio</dt><dd>${esc(TIPOS[o.tipo_servicio] || 'Sin tipo')}</dd>
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
@@ -119,4 +121,13 @@ $('#recargar').addEventListener('click', cargar);
   $('#titulo').textContent = r.negocio ? r.negocio.nombre : 'App de técnicos';
   $('#hola').textContent = `Hola, ${r.usuario.nombre.split(' ')[0]}`;
   await cargar();
+  crearCalendario($('#t-cal'), {
+    vista: 'lista',
+    cargar: (desde, hasta) => api('GET', `/api/v1/agenda?desde=${desde}&hasta=${hasta}`),
+    alAbrir: (x) => {
+      if (x.clase === 'orden') return abrir(x.id);
+      const e = x.dato;
+      alert(`${e.titulo}\n${TIPOS[e.tipo] || e.tipo} · ${fechaProgramada(e.inicio)}${e.fin ? ' a ' + fechaProgramada(e.fin) : ''}${e.notas ? '\n' + e.notas : ''}`);
+    },
+  });
 })();

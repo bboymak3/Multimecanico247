@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Panel del negocio · multimecanico247</title>
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -12,6 +13,8 @@
 <main>
   <nav class="pestanas" aria-label="Secciones">
     <button type="button" data-vista="ordenes" class="activa">Órdenes</button>
+    <button type="button" data-vista="agenda">Agenda</button>
+    <button type="button" data-vista="mapa">Mapa</button>
     <button type="button" data-vista="clientes">Clientes</button>
     <button type="button" data-vista="finanzas" class="solo-dueno">Finanzas</button>
     <button type="button" data-vista="negocio">Mi negocio</button>
@@ -73,7 +76,10 @@
         <div><label for="o-fecha">Fecha y hora programada</label><input id="o-fecha" name="fecha_programada" type="datetime-local"></div>
         <div><label for="o-monto">Monto estimado (CLP)</label><input id="o-monto" name="monto_estimado" inputmode="numeric" placeholder="45000"></div>
       </div>
-      <label for="o-tecnico">Técnico</label><select id="o-tecnico" name="tecnico_id"></select>
+      <div class="fila">
+        <div><label for="o-tipo">Tipo de servicio</label><select id="o-tipo" name="tipo_servicio"><option value="">Sin tipo</option><option value="taller">Taller</option><option value="domicilio">Domicilio</option><option value="inspeccion">Inspección</option><option value="urgencia">Urgencia</option><option value="otro">Otro</option></select></div>
+        <div><label for="o-tecnico">Técnico</label><select id="o-tecnico" name="tecnico_id"></select></div>
+      </div>
       <label for="o-notas">Notas internas (opcional)</label><textarea id="o-notas" name="notas" rows="2" maxlength="2000"></textarea>
       <button class="primario" type="submit">Crear orden</button>
       <div id="msg-orden" class="error" role="alert"></div>
@@ -86,6 +92,53 @@
         <thead><tr><th>N°</th><th>Vehículo</th><th>Cliente</th><th>Estado</th><th>Técnico</th><th>Programada</th></tr></thead>
         <tbody id="lista-ordenes"></tbody>
       </table></div>
+    </section>
+  </div>
+
+  <div id="vista-agenda" class="oculto">
+    <section class="tarjeta">
+      <div class="cabecera"><h2>Agenda</h2><button type="button" id="ag-nuevo" class="primario-chico">+ Nuevo evento</button></div>
+      <div class="fila-4 filtros">
+        <div><label for="ag-tecnico">Técnico</label><select id="ag-tecnico"><option value="">Todos los técnicos</option></select></div>
+        <div><label for="ag-tipo">Tipo de servicio</label><select id="ag-tipo"><option value="">Todos</option><option value="taller">Taller</option><option value="domicilio">Domicilio</option><option value="inspeccion">Inspección</option><option value="urgencia">Urgencia</option><option value="otro">Otro</option></select></div>
+        <div><label for="ag-estado">Estado</label><select id="ag-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="recibida">Sin asignar</option><option value="asignada">Pendientes de visita</option><option value="en_camino">En camino</option><option value="en_sitio">En el lugar</option><option value="en_progreso">En progreso</option><option value="cerrada">Cerradas</option><option value="cancelada">Canceladas</option></select></div>
+      </div>
+      <div id="ag-leyenda"></div>
+      <div id="ag-cal"></div>
+      <p class="ayuda">Salen las órdenes con fecha programada y tus eventos. En el computador puedes arrastrar una orden o un evento a otro día; en el celular, ábrelo y cambia la fecha.</p>
+    </section>
+    <form id="form-evento" class="tarjeta oculto" novalidate>
+      <div class="cabecera"><h2 id="ev-titulo-form">Nuevo evento</h2><button type="button" id="ev-cerrar" class="chico">Cerrar</button></div>
+      <label for="ev-titulo">Título</label><input id="ev-titulo" name="titulo" maxlength="120" required placeholder="Ej.: Cita con cliente, día libre, curso">
+      <div class="fila">
+        <div><label for="ev-tipo">Tipo</label><select id="ev-tipo" name="tipo"><option value="otro">Otro</option><option value="taller">Taller</option><option value="domicilio">Domicilio</option><option value="inspeccion">Inspección</option><option value="urgencia">Urgencia</option><option value="bloqueo">Bloqueado (sin atención)</option></select></div>
+        <div><label for="ev-tecnico">Técnico</label><select id="ev-tecnico" name="tecnico_id"><option value="">Todo el equipo</option></select></div>
+      </div>
+      <div class="fila">
+        <div><label for="ev-inicio">Inicio</label><input id="ev-inicio" name="inicio" type="datetime-local" required></div>
+        <div><label for="ev-fin">Término (opcional)</label><input id="ev-fin" name="fin" type="datetime-local"></div>
+      </div>
+      <label for="ev-notas">Notas (opcional)</label><textarea id="ev-notas" name="notas" rows="2" maxlength="1000"></textarea>
+      <button class="primario" type="submit">Guardar evento</button>
+      <button type="button" id="ev-borrar" class="oculto">Borrar evento</button>
+      <div id="ev-msg" class="error" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="vista-mapa" class="oculto">
+    <section class="tarjeta">
+      <h2>Mapa de órdenes</h2>
+      <div class="fila-4 filtros">
+        <div><label for="mp-comuna">Comuna</label><select id="mp-comuna"><option value="">Todas las comunas</option></select></div>
+        <div><label for="mp-estado">Estado</label><select id="mp-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="recibida">Sin asignar</option><option value="asignada">Pendientes de visita</option><option value="en_camino">En camino</option><option value="en_sitio">En el lugar</option><option value="en_progreso">En progreso</option><option value="cerrada">Cerradas</option></select></div>
+        <div><label for="mp-desde">Desde</label><input id="mp-desde" type="date"></div>
+        <div><label for="mp-hasta">Hasta</label><input id="mp-hasta" type="date"></div>
+      </div>
+      <div class="fila filtros">
+        <div><label for="mp-tecnico">Técnico</label><select id="mp-tecnico"><option value="">Todos los técnicos</option></select></div>
+      </div>
+      <div id="mp-mapa"></div>
+      <p class="ayuda">Las órdenes cerradas con el GPS del técnico salen en su punto exacto; las demás, en el centro de su comuna con el número de órdenes.</p>
     </section>
   </div>
 
@@ -221,9 +274,11 @@
   </section>
   </div>
 </main>
+<script src="/static/vendor/leaflet.js" defer></script>
 <script type="module" src="/static/panel.js"></script>
 <script type="module" src="/static/panel-ordenes.js"></script>
 <script type="module" src="/static/panel-clientes.js"></script>
 <script type="module" src="/static/panel-finanzas.js"></script>
+<script type="module" src="/static/panel-agenda.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import { tokenAleatorio } from '../lib/crypto.js';
 import { exigirSesion } from '../lib/auth.js';
 import { ordenVisible, esPersonal, puedeSubirFotos, evento } from './ordenes.js';
 import { tipoReal } from './express.js';
+import { coordenadas } from '../lib/servicio.js';
 
 const ETAPAS = ['antes', 'durante', 'despues'];
 const NOMBRE_ETAPA = { antes: 'antes', durante: 'durante', despues: 'después' };
@@ -100,6 +101,8 @@ export async function cerrarTrabajo(request, env, id) {
     detallePago = MOTIVOS_NO_PAGO[d.motivo_no_pago];
     if (!detallePago) throw new HttpError(400, 'Elige por qué no pagó.', { campo: 'motivo_no_pago' });
   }
+  // Ubicación del celular al cerrar (opcional: si el técnico no da permiso, la orden se cierra igual).
+  const ubicacion = d.ubicacion && typeof d.ubicacion === 'object' ? coordenadas(d.ubicacion.lat, d.ubicacion.lng) : null;
   const total = base + items.reduce((a, it) => a + it.monto, 0);
   if (total <= 0) throw new HttpError(400, 'El total final debe ser mayor que cero.', { campo: 'monto_base' });
 
@@ -111,9 +114,13 @@ export async function cerrarTrabajo(request, env, id) {
     env.DB.prepare(
       `UPDATE gp_ordenes SET estado = 'cerrada', cierre_notas = ?, estado_pago = ?, metodo_pago = ?, pago_detalle = ?,
               monto_cobrado = ?, monto_base = ?, monto_final = ?,
+              lat = COALESCE(?, lat), lng = COALESCE(?, lng),
+              ubicacion_origen = CASE WHEN ? IS NULL THEN ubicacion_origen ELSE 'cierre' END,
+              ubicacion_en = CASE WHEN ? IS NULL THEN ubicacion_en ELSE ? END,
               completada_en = COALESCE(completada_en, ?), completada_por = COALESCE(completada_por, ?), cerrada_en = ?, actualizado_en = ?
         WHERE id = ? AND negocio_id = ? AND estado = ?`
     ).bind(notas, d.pagado ? 'pagado' : 'pendiente', metodo, detallePago, d.pagado ? total : 0, base, total,
+      ubicacion ? ubicacion.lat : null, ubicacion ? ubicacion.lng : null, ubicacion ? 1 : null, ubicacion ? 1 : null, ahora,
       ahora, s.usuario.id, ahora, ahora, o.id, nid, o.estado),
     env.DB.prepare(
       `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
@@ -127,5 +134,5 @@ export async function cerrarTrabajo(request, env, id) {
   ];
   const res = await env.DB.batch(lote);
   if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
-  return json({ ok: true, estado: 'cerrada', monto_final: total });
+  return json({ ok: true, estado: 'cerrada', monto_final: total, ubicacion_guardada: !!ubicacion });
 }

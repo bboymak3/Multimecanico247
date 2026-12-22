@@ -12,6 +12,7 @@ import * as express from './routes/express.js';
 import * as trabajo from './routes/trabajo.js';
 import * as finanzas from './routes/finanzas.js';
 import * as restablecer from './routes/restablecer.js';
+import * as agenda from './routes/agenda.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -81,6 +82,14 @@ const RUTAS = [
   ['POST', '/api/v1/finanzas/gastos', finanzas.crearGasto],
   ['DELETE', '/api/v1/finanzas/gastos/:id', finanzas.borrarGasto],
   ['GET', '/api/v1/mis-ganancias', finanzas.misGanancias],
+
+  ['GET', '/api/v1/agenda', agenda.calendario],
+  ['POST', '/api/v1/agenda/eventos', agenda.crearEvento],
+  ['PUT', '/api/v1/agenda/eventos/:id', agenda.actualizarEvento],
+  ['DELETE', '/api/v1/agenda/eventos/:id', agenda.borrarEvento],
+  ['GET', '/api/v1/mapa', agenda.mapa],
+  ['GET', '/api/v1/admin/agenda', agenda.adminCalendario],
+  ['GET', '/api/v1/admin/mapa', agenda.adminMapa],
 
   ['GET', '/api/v1/p/:slug', negocio.publico],
   ['POST', '/api/v1/p/:slug/orden', express.crear],

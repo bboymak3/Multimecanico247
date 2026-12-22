@@ -28,6 +28,8 @@
     <h3>¿Dónde está el vehículo?</h3>
     <label for="x-direccion">Dirección *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" required>
     <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" required>
+    <div class="link-copia"><button type="button" id="x-ubicacion">Compartir mi ubicación (opcional)</button><span id="x-ubicacion-msg" class="ayuda"></span></div>
+    <input type="hidden" id="x-lat" name="lat"><input type="hidden" id="x-lng" name="lng">
 
     <h3>Tus datos</h3>
     <label for="x-telefono">Celular *</label><input id="x-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required>

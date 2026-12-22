@@ -3,6 +3,19 @@ import { esc, mostrarError } from './comun.js';
 import { comprimir } from './fotos-comun.js';
 import { pesos } from './ordenes-comun.js';
 
+// Ubicación del celular al cerrar la orden, para el mapa. Si no hay permiso o tarda, se cierra sin ella.
+function ubicacionActual() {
+  if (!navigator.geolocation) return Promise.resolve(null);
+  return new Promise((listo) => {
+    const corte = setTimeout(() => listo(null), 10000);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(corte); listo({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+      () => { clearTimeout(corte); listo(null); },
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 120000 }
+    );
+  });
+}
+
 const METODOS = [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['mercado_pago', 'Mercado Pago'], ['cheque', 'Cheque']];
 const MOTIVOS = [['sin_efectivo', 'Sin efectivo'], ['transferencia_pendiente', 'Transferencia pendiente'], ['no_estaba', 'El cliente no estaba'], ['otro', 'Otro']];
 const numero = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
@@ -44,6 +57,7 @@ export function htmlTrabajo(r) {
       <div data-motivo class="oculto"><label for="c-motivo">Por qué no pagó</label>
         <select id="c-motivo" name="motivo_no_pago"><option value="">Elige…</option>${MOTIVOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
       <div class="total-final">TOTAL FINAL: <b data-total>$0</b></div>
+      ${r.soy_el_tecnico ? '<p class="ayuda">Al cerrar se guarda la ubicación del celular para el mapa. Si no das permiso, la orden se cierra igual.</p>' : ''}
       <button class="primario" type="submit">Cerrar orden</button>
       <div class="error" role="alert" data-msg-cierre></div>
     </form>`;
@@ -145,6 +159,11 @@ export function conectarTrabajo(box, r, alTerminar) {
     };
     const boton = f.querySelector('button[type=submit]');
     boton.disabled = true;
+    // La ubicación se pide solo al técnico asignado: si cierra el dueño desde la oficina, no sirve.
+    if (r.soy_el_tecnico) {
+      boton.textContent = 'Guardando ubicación…';
+      cuerpo.ubicacion = await ubicacionActual();
+    }
     boton.textContent = 'Guardando…';
     try {
       const res = await fetch(`/api/v1/ordenes/${o.id}/cierre`, {
@@ -152,7 +171,7 @@ export function conectarTrabajo(box, r, alTerminar) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo cerrar la orden.');
-      await alTerminar(`Orden cerrada. Total final: ${pesos(data.monto_final)}.`);
+      await alTerminar(`Orden cerrada. Total final: ${pesos(data.monto_final)}.${!r.soy_el_tecnico ? '' : data.ubicacion_guardada ? ' Se guardó la ubicación.' : ' No se guardó la ubicación (el celular no la dio).'}`);
     } catch (err) {
       mostrarError(msg, err);
       boton.disabled = false;

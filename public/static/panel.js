@@ -112,7 +112,7 @@ export function mostrarVista(nombre) {
   if (nombre === vistaActual) return;
   vistaActual = nombre;
   for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === nombre);
-  for (const v of ['ordenes', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
+  for (const v of ['ordenes', 'agenda', 'mapa', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
   document.dispatchEvent(new CustomEvent('vista', { detail: nombre }));
 }
 for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => mostrarVista(b.dataset.vista));

@@ -7,6 +7,7 @@ import { reglaAsignacion } from './negocio.js';
 import { mensajesOrden } from '../lib/mensajes.js';
 import { terminos, filtroOrdenes } from '../lib/busqueda.js';
 import { tokenAleatorio } from '../lib/crypto.js';
+import { tipoServicio } from '../lib/servicio.js';
 
 export const ESTADOS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
 export const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
@@ -74,6 +75,7 @@ const SELECT_ORDEN = `
          (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
          o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_final,
          o.completada_en, o.monto_repuestos, o.monto_domicilio, o.monto_base, o.pago_detalle,
+         o.tipo_servicio, o.lat, o.lng, o.ubicacion_origen, o.ubicacion_en,
          (SELECT lo.liquidacion_id FROM gp_liquidacion_ordenes lo WHERE lo.orden_id = o.id AND lo.activa = 1) AS liquidacion_id,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
@@ -102,6 +104,7 @@ export function evento(env, negocioId, ordenId, usuarioId, tipo, { de = null, a 
 export async function insertarOrden(env, {
   negocioId, clienteId, vehiculoId, tecnico, origen, problema, direccion, comuna, fecha,
   montoEstimado = null, notas = null, creadoPor = null, detalleCreada = null, detalleAsignada = null,
+  tipo = null, ubicacion = null,
 }) {
   const nid = Number(negocioId);
   const token = tokenAleatorio(18);
@@ -114,11 +117,13 @@ export async function insertarOrden(env, {
     ).bind(nid),
     env.DB.prepare(
       `INSERT INTO gp_ordenes (negocio_id, numero, cliente_id, vehiculo_id, tecnico_id, estado, origen, problema, direccion, comuna,
-                               fecha_programada, monto_estimado, notas, creado_por, token_seguimiento)
-       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               fecha_programada, monto_estimado, notas, creado_por, token_seguimiento, tipo_servicio,
+                               lat, lng, ubicacion_origen, ubicacion_en)
+       VALUES (?, (SELECT ultimo_numero FROM gp_contadores WHERE negocio_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id, numero, estado`
     ).bind(nid, nid, clienteId, vehiculoId, tecnico ? tecnico.id : null, tecnico ? 'asignada' : 'recibida', origen, problema,
-      direccion, comuna, fecha, montoEstimado, notas, creadoPor, token),
+      direccion, comuna, fecha, montoEstimado, notas, creadoPor, token, tipo,
+      ubicacion ? ubicacion.lat : null, ubicacion ? ubicacion.lng : null, ubicacion ? 'cliente' : null, ubicacion ? ahoraIso() : null),
     env.DB.prepare(
       `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, a_estado, detalle) VALUES (?, ${idNueva}, ?, 'creada', 'recibida', ?)`
     ).bind(nid, creadoPor, detalleCreada),
@@ -145,6 +150,7 @@ export async function crear(request, env) {
     fecha_programada: validar.fechaHora(d.fecha_programada, 'la fecha programada'),
     monto_estimado: validar.monto(d.monto_estimado, 'el monto estimado'),
     notas: validar.texto(d.notas, 'las notas', { max: 2000, opcional: true }),
+    tipo_servicio: tipoServicio(d.tipo_servicio),
   };
   const tecnicoPedido = validar.idOpcional(d.tecnico_id, 'tecnico_id');
 
@@ -187,6 +193,7 @@ export async function crear(request, env) {
     negocioId, clienteId: cliente.id, vehiculoId: vehiculo ? vehiculo.id : null, tecnico, origen: 'panel', problema,
     direccion: campos.direccion || cliente.direccion || null, comuna: campos.comuna || cliente.comuna || null,
     fecha: campos.fecha_programada, montoEstimado: campos.monto_estimado, notas: campos.notas, creadoPor: s.usuario.id,
+    tipo: campos.tipo_servicio,
     detalleAsignada: tecnicoPedido ? `Asignada a ${tecnico.nombre}` : null,
   });
   return json({ ok: true, orden: { ...orden, tecnico_nombre: tecnico ? tecnico.nombre : null, cliente_nuevo: !!cliente.nuevo, cliente_por_patente: !!porPatente, cliente_nombre: cliente.nombre } }, 201);
@@ -266,6 +273,7 @@ export async function ver(request, env, id) {
     puede_cerrar_trabajo: ['en_sitio', 'en_progreso', 'completada'].includes(o.estado) && (esPersonal(s) || o.tecnico_id === s.usuario.id) && !o.liquidacion_id,
     puede_subir_fotos: puedeSubirFotos(s, o),
     es_personal: esPersonal(s),
+    soy_el_tecnico: o.tecnico_id === s.usuario.id,
     mensajes,
     tecnicos,
   });
@@ -295,6 +303,7 @@ export async function actualizar(request, env, id) {
     fecha_programada: (v) => validar.fechaHora(v, 'la fecha programada'),
     monto_estimado: (v) => validar.monto(v, 'el monto estimado'),
     notas: (v) => validar.texto(v, 'las notas', { max: 2000, opcional: true }),
+    tipo_servicio: (v) => tipoServicio(v),
   };
   const c = {};
   for (const [k, f] of Object.entries(reglas)) c[k] = Object.prototype.hasOwnProperty.call(d, k) ? f(d[k]) : o[k];
@@ -303,9 +312,10 @@ export async function actualizar(request, env, id) {
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE gp_ordenes SET problema = ?, direccion = ?, comuna = ?, fecha_programada = ?, monto_estimado = ?, notas = ?,
-              monto_repuestos = ?, monto_domicilio = ?, actualizado_en = ?
+              monto_repuestos = ?, monto_domicilio = ?, tipo_servicio = ?, actualizado_en = ?
         WHERE id = ? AND negocio_id = ?`
-    ).bind(c.problema, c.direccion, c.comuna, c.fecha_programada, c.monto_estimado, c.notas, c.monto_repuestos, c.monto_domicilio, ahoraIso(), o.id, s.negocio.id),
+    ).bind(c.problema, c.direccion, c.comuna, c.fecha_programada, c.monto_estimado, c.notas, c.monto_repuestos, c.monto_domicilio,
+      c.tipo_servicio, ahoraIso(), o.id, s.negocio.id),
     evento(env, s.negocio.id, o.id, s.usuario.id, 'edicion', { detalle: `Cambió: ${cambios.join(', ')}` }),
   ]);
   return json({ ok: true, cambios });
