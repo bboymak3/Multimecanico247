@@ -1,0 +1,17 @@
+# Configuración para publicar el Worker como un solo archivo (sin subida separada de estáticos).
+# Los archivos de /public van embebidos en src/estaticos-embebidos.js (npm run embeber).
+name = "multimecanico247"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "generico_db"
+database_id = "38dd85ba-03dc-4937-af19-4d1c41a18f27"
+migrations_dir = "migrations"
+migrations_table = "gp_d1_migrations"
+
+[vars]
+APP_NAME = "globalprov2"
+SESSION_DAYS = "7"

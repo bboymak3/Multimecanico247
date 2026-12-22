@@ -6,6 +6,7 @@ import * as invitaciones from './routes/invitaciones.js';
 import * as registro from './routes/registro.js';
 import * as negocio from './routes/negocio.js';
 import * as admin from './routes/admin.js';
+import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
 const RUTAS = [
@@ -61,7 +62,7 @@ async function api(request, env, ruta) {
 // Sirve una pantalla (HTML estático de /public) con cabeceras de seguridad.
 async function pantalla(request, env, carpeta) {
   const url = new URL(`/_p/${carpeta}/`, request.url);
-  const r = await env.ASSETS.fetch(new Request(url, { method: 'GET', headers: request.headers }));
+  const r = await servirEstatico(env, new Request(url, { method: 'GET', headers: request.headers }));
   return conSeguridad(r, { html: true });
 }
 
@@ -117,7 +118,7 @@ async function paginas(request, env, ruta) {
   if (ruta.startsWith('/_p/')) return new Response('No encontrado', { status: 404 });
 
   // Archivos estáticos (CSS, JS, íconos).
-  const r = await env.ASSETS.fetch(request);
+  const r = await servirEstatico(env, request);
   return conSeguridad(r);
 }
 
