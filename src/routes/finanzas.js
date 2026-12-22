@@ -5,6 +5,7 @@ import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
 import { recordatorioPago, saldoPendiente } from '../lib/mensajes.js';
+import { modificadorChile } from '../lib/fechas.js';
 
 const CATEGORIAS_GASTO = ['combustible', 'repuestos', 'herramientas', 'arriendo', 'sueldos', 'servicios', 'publicidad', 'otros'];
 const METODOS_LIQ = ['efectivo', 'transferencia', 'otro'];
@@ -41,15 +42,6 @@ function mesValido(v) {
   return v;
 }
 
-// Diferencia de horas de Chile con UTC a mediados del mes (−3 en verano, −4 en invierno).
-function desfaseChile(mes) {
-  const fecha = new Date(`${mes}-15T12:00:00Z`);
-  const t = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', timeZoneName: 'shortOffset' }).formatToParts(fecha)
-    .find((x) => x.type === 'timeZoneName').value; // "GMT-3"
-  const m = t.match(/GMT([+-]\d+)/);
-  return m ? Number(m[1]) : -3;
-}
-
 // Órdenes terminadas que aún no se liquidan. Las que no tienen monto final quedan aparte.
 async function ordenesPorLiquidar(env, negocioId, tecnicoId = null) {
   const r = await env.DB.prepare(
@@ -84,7 +76,7 @@ const dueno = (env, request) => exigirSesion(env, request, ['dueno']);
 export async function resumen(request, env) {
   const s = await dueno(env, request);
   const mes = mesValido(new URL(request.url).searchParams.get('mes'));
-  const off = `${desfaseChile(mes) >= 0 ? '+' : ''}${desfaseChile(mes)} hours`;
+  const off = modificadorChile(mes);
   const nid = s.negocio.id;
 
   const ordenes = (await env.DB.prepare(

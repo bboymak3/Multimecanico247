@@ -26,6 +26,7 @@ const RUTAS = [
   ['POST', '/api/v1/registro', registro.registrar],
 
   ['GET', '/api/v1/negocio', negocio.ver],
+  ['GET', '/api/v1/negocio/hoy', negocio.hoy],
   ['PUT', '/api/v1/negocio', negocio.actualizar],
   ['GET', '/api/v1/negocio/usuarios', negocio.listarUsuarios],
   ['PUT', '/api/v1/negocio/usuarios/:id', negocio.actualizarUsuario],
@@ -54,6 +55,9 @@ const RUTAS = [
   ['POST', '/api/v1/ordenes/:id/cierre', trabajo.cerrarTrabajo],
 
   ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
+  ['GET', '/api/v1/admin/tablero', admin.tablero],
+  ['POST', '/api/v1/admin/negocios/:id/entrar', admin.entrarComoDueno],
+  ['POST', '/api/v1/admin/vista/salir', admin.salirDeVista],
   ['GET', '/api/v1/admin/ordenes', admin.listarOrdenes],
   ['GET', '/api/v1/admin/clientes', admin.listarClientes],
   ['GET', '/api/v1/admin/tecnicos', admin.listarTecnicos],
@@ -160,7 +164,10 @@ async function paginas(request, env, ruta) {
     if (seccion === 'orden-express') return pantalla(request, env, 'express');
 
     const s = await leerSesion(env, request);
-    if (!s || !s.negocio || s.negocio.slug !== slug) return aLogin(request);
+    if (!s || !s.negocio || s.negocio.slug !== slug) {
+      // El administrador general sin una vista abierta de este negocio vuelve a su panel.
+      return s && (s.usuario.rol === 'superadmin' || s.vista) ? redirigir(request, '/admin/') : aLogin(request);
+    }
     if (seccion === 'tecnicos') return pantalla(request, env, 'tecnicos');
     if (s.usuario.rol === 'tecnico') return redirigir(request, `/n/${slug}/tecnicos/`);
     return pantalla(request, env, 'panel');

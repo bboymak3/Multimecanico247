@@ -12,8 +12,13 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<header class="barra"><h1>multimecanico247 · Administrador general</h1><button id="salir" class="chico">Salir</button></header>
+<header class="barra"><h1>Administrador general</h1><button id="salir" class="chico">Salir</button></header>
 <main>
+  <section class="tarjeta">
+    <div class="cabecera"><h2>Tablero de todos los negocios</h2><button type="button" class="chico" id="t-recargar">Actualizar</button></div>
+    <div id="tablero"><p class="vacio">Cargando el tablero…</p></div>
+  </section>
+
   <section class="tarjeta">
     <h2>Invitar a un técnico a crear su negocio</h2>
     <form id="form-inv" novalidate>
@@ -87,5 +92,6 @@
 <script src="/static/vendor/leaflet.js" defer></script>
 <script type="module" src="/static/admin.js"></script>
 <script type="module" src="/static/admin-agenda.js"></script>
+<script type="module" src="/static/admin-tablero.js"></script>
 </body>
 </html>

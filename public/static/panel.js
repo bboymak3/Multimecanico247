@@ -1,4 +1,4 @@
-import { $, api, esc, fecha, mostrarError, mostrarOk, copiar, datosFormulario, salir, NOMBRE_ROL } from './comun.js';
+import { $, api, esc, fecha, mostrarError, mostrarOk, copiar, datosFormulario, salir, NOMBRE_ROL, franjaVista } from './comun.js';
 
 $('#salir').addEventListener('click', salir);
 document.addEventListener('click', (e) => {
@@ -20,7 +20,8 @@ async function cargarNegocio() {
   yo = r.usuario;
   document.title = `${r.negocio.nombre} · multimecanico247`;
   $('#titulo').textContent = r.negocio.nombre;
-  document.documentElement.style.setProperty('--primario', r.negocio.color_primario || '#a80000');
+  if (r.negocio.color_primario) document.documentElement.style.setProperty('--primario', r.negocio.color_primario);
+  franjaVista(r.vista);
   $('#l-panel').value = r.links.panel;
   $('#l-tecnicos').value = r.links.tecnicos;
   $('#l-express').value = r.links.orden_express;
@@ -106,13 +107,13 @@ $('#form-negocio').addEventListener('submit', async (e) => {
   await cargarInvitaciones();
 })();
 
-// Pestañas del panel: Órdenes, Clientes y Mi negocio.
-let vistaActual = 'ordenes';
+// Pestañas del panel: Inicio, Órdenes, Agenda, Mapa, Clientes, Finanzas y Mi negocio.
+let vistaActual = 'inicio';
 export function mostrarVista(nombre) {
   if (nombre === vistaActual) return;
   vistaActual = nombre;
   for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === nombre);
-  for (const v of ['ordenes', 'agenda', 'mapa', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
+  for (const v of ['inicio', 'ordenes', 'agenda', 'mapa', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
   document.dispatchEvent(new CustomEvent('vista', { detail: nombre }));
 }
 for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => mostrarVista(b.dataset.vista));

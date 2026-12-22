@@ -3,7 +3,7 @@ import { json, leerJson, HttpError, ipDe, ahoraIso } from '../lib/http.js';
 import { verificarPassword, verificarFicticio } from '../lib/crypto.js';
 import { validar } from '../lib/validar.js';
 import {
-  crearSesion, cerrarSesion, cookieBorrada, leerSesion, revisarLimiteLogin, registrarIntento, inicioPara, auditar,
+  crearSesion, cerrarSesion, cookieBorrada, cookieVista, leerSesion, revisarLimiteLogin, registrarIntento, inicioPara, auditar,
 } from '../lib/auth.js';
 
 // El usuario escribe su email o su celular.
@@ -59,11 +59,18 @@ export async function login(request, env) {
 
 export async function logout(request, env) {
   await cerrarSesion(env, request);
-  return json({ ok: true, redirect: '/login/' }, 200, { 'Set-Cookie': cookieBorrada(request) });
+  const r = json({ ok: true, redirect: '/login/' }, 200, { 'Set-Cookie': cookieBorrada(request) });
+  r.headers.append('Set-Cookie', cookieVista(request, ''));
+  return r;
 }
 
 export async function yo(request, env) {
   const s = await leerSesion(env, request);
   if (!s) throw new HttpError(401, 'Inicia sesión para continuar.');
-  return json({ ok: true, usuario: s.usuario, negocio: s.negocio, inicio: inicioPara(s.usuario, s.negocio || {}) });
+  return json({ ok: true, usuario: s.usuario, negocio: s.negocio, inicio: inicioPara(s.usuario, s.negocio || {}), vista: datosVista(s) });
+}
+
+// Lo que la pantalla necesita para mostrar la franja "Estás viendo como…".
+export function datosVista(s) {
+  return s.vista ? { negocio: s.negocio.nombre, expira: s.vista.expira } : null;
 }

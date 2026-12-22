@@ -146,3 +146,9 @@ También se puede conectar este repositorio en Cloudflare (Workers & Pages → C
 ## Diseño
 
 - Estilo inspirado en iOS para el administrador general, el panel del dueño y la app de técnicos: fondo gris claro, tarjetas blancas redondeadas, botones grandes, pestañas tipo control segmentado y barra superior translúcida. Todo en `public/static/app.css`, sin fuentes ni scripts externos (respeta la CSP).
+
+## Resumen del día, tablero y entrar como el dueño
+
+- **Panel del dueño:** abre en Inicio, un resumen del día en cuadros grandes: órdenes de hoy, sin asignar, asignadas, por cobrar y ganancia del mes (solo el dueño), técnico del mes y la lista "Para hoy". Endpoint `GET /api/v1/negocio/hoy`.
+- **Admin general:** tablero de todos los negocios (órdenes de hoy, abiertas, sin asignar, completadas e ingresos del mes, última actividad), actividad reciente y registro de entradas. Endpoint `GET /api/v1/admin/tablero`.
+- **Entrar como el dueño:** solo el superadmin. Abre el panel del negocio con los permisos del dueño, sin su contraseña, en una cookie aparte (`gp_vista`) que vence en 2 horas; la sesión del admin sigue abierta y sus pantallas de admin siguen usando su propia sesión. La vista solo vale junto con la sesión viva del mismo admin. Se ve una franja "Estás viendo como … · Volver a mi panel". Cada entrada queda en `gp_vista_dueno` y cada cambio hecho en la vista en `gp_auditoria` (`vista.entrar`, `vista.accion`, `vista.salir`). Migración `0008_vista_dueno.sql` (solo una tabla nueva).

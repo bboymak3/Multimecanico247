@@ -3,6 +3,9 @@ import { HttpError, leerCookie, cookieSesion, enDias, haceMinutos, ahoraIso, ipD
 import { tokenAleatorio, sha256 } from './crypto.js';
 
 export const COOKIE = 'gp_sesion';
+// Cookie aparte para "Entrar como el dueño": no reemplaza ni cierra la sesión del administrador.
+export const COOKIE_VISTA = 'gp_vista';
+export const HORAS_VISTA = 2;
 
 function diasSesion(env) {
   const d = Number(env.SESSION_DAYS || 7);
@@ -32,8 +35,8 @@ export function cookieBorrada(request) {
   return cookieSesion(COOKIE, '', { maxAge: 0, segura: esSegura(request) });
 }
 
-// Devuelve { usuario, negocio, sesionId } o null. El negocio sale de la sesión, nunca del navegador.
-export async function leerSesion(env, request) {
+// Sesión propia del navegador (cookie gp_sesion): { usuario, negocio, sesionId } o null.
+async function sesionPropia(env, request) {
   const token = leerCookie(request, COOKIE);
   if (!token || token.length < 20 || token.length > 100) return null;
   const fila = await env.DB.prepare(
@@ -73,16 +76,75 @@ export async function leerSesion(env, request) {
   };
 }
 
+// Pantallas y API del administrador general: ahí siempre manda su propia sesión, aunque esté viendo un negocio.
+function esRutaAdmin(request) {
+  const ruta = new URL(request.url).pathname;
+  return ruta === '/' || ruta === '/admin' || ruta.startsWith('/admin/') || ruta.startsWith('/api/v1/admin/')
+    || ruta.startsWith('/login') || ruta === '/api/v1/auth/login';
+}
+
+// Vista "como el dueño": solo vale con la sesión viva del mismo superadmin que la abrió, sin vencer ni terminar.
+async function sesionVista(env, token, superadminId) {
+  if (!token || token.length < 20 || token.length > 100) return null;
+  const f = await env.DB.prepare(
+    `SELECT v.id AS vista_id, v.expira AS vista_expira,
+            u.id, u.negocio_id, u.nombre, u.telefono, u.email, u.rol, u.es_tecnico,
+            n.slug AS negocio_slug, n.nombre AS negocio_nombre
+       FROM gp_vista_dueno v
+       JOIN gp_usuarios u ON u.id = v.usuario_id AND u.negocio_id = v.negocio_id
+       JOIN gp_negocios n ON n.id = v.negocio_id
+      WHERE v.token_hash = ? AND v.superadmin_id = ? AND v.terminado_en IS NULL AND v.expira > ?`
+  )
+    .bind(await sha256(token), superadminId, ahoraIso())
+    .first();
+  if (!f) return null;
+  return {
+    sesionId: null,
+    usuario: { id: f.id, negocio_id: f.negocio_id, nombre: f.nombre, telefono: f.telefono, email: f.email, rol: f.rol, es_tecnico: f.es_tecnico === 1 },
+    negocio: { id: f.negocio_id, slug: f.negocio_slug, nombre: f.negocio_nombre },
+    vista: { id: f.vista_id, superadmin_id: superadminId, expira: f.vista_expira },
+  };
+}
+
+// Devuelve { usuario, negocio, sesionId, vista? } o null. El negocio sale de la sesión, nunca del navegador.
+// Si el superadmin entró como el dueño de un negocio, fuera de sus pantallas de admin se lo trata como ese dueño.
+export async function leerSesion(env, request) {
+  const propia = await sesionPropia(env, request);
+  if (!propia || propia.usuario.rol !== 'superadmin' || esRutaAdmin(request)) return propia;
+  const token = leerCookie(request, COOKIE_VISTA);
+  if (!token) return propia;
+  return (await sesionVista(env, token, propia.usuario.id)) || propia;
+}
+
+export function cookieVista(request, token, horas = HORAS_VISTA) {
+  return cookieSesion(COOKIE_VISTA, token, { maxAge: token ? horas * 3600 : 0, segura: esSegura(request) });
+}
+
+// Termina la vista del navegador y cualquier otra abierta por el mismo superadmin.
+export async function terminarVistas(env, superadminId) {
+  await env.DB.prepare('UPDATE gp_vista_dueno SET terminado_en = ? WHERE superadmin_id = ? AND terminado_en IS NULL')
+    .bind(ahoraIso(), superadminId).run();
+}
+
 export async function exigirSesion(env, request, rolesPermitidos) {
   const s = await leerSesion(env, request);
   if (!s) throw new HttpError(401, 'Inicia sesión para continuar.');
   if (rolesPermitidos && !rolesPermitidos.includes(s.usuario.rol)) {
     throw new HttpError(403, 'No tienes permiso para esta acción.');
   }
+  // Todo lo que el administrador cambia mientras ve un negocio como el dueño queda registrado.
+  if (s.vista && request.method !== 'GET' && request.method !== 'HEAD') {
+    await auditar(env, {
+      negocio_id: s.negocio.id, usuario_id: s.vista.superadmin_id, accion: 'vista.accion',
+      detalle: { vista: s.vista.id, metodo: request.method, ruta: new URL(request.url).pathname }, ip: ipDe(request),
+    });
+  }
   return s;
 }
 
 export async function cerrarSesion(env, request) {
+  const propia = await sesionPropia(env, request);
+  if (propia && propia.usuario.rol === 'superadmin') await terminarVistas(env, propia.usuario.id);
   const token = leerCookie(request, COOKIE);
   if (token) await env.DB.prepare('DELETE FROM gp_sesiones WHERE token_hash = ?').bind(await sha256(token)).run();
 }

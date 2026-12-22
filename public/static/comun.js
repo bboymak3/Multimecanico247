@@ -63,3 +63,22 @@ export async function salir() {
 }
 
 export const NOMBRE_ROL = { superadmin: 'Administrador general', dueno: 'Dueño', operador: 'Operador', tecnico: 'Técnico' };
+
+// Franja fija cuando el administrador general entró como el dueño: deja claro a quién está viendo y cómo volver.
+export function franjaVista(vista) {
+  if (!vista || document.querySelector('.franja-vista')) return;
+  const hasta = new Date(vista.expira).toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit' });
+  const f = document.createElement('div');
+  f.className = 'franja-vista';
+  f.setAttribute('role', 'status');
+  f.innerHTML = `<span>Estás viendo como <b>${esc(vista.negocio)}</b><small>Hasta las ${esc(hasta)}. Lo que cambies queda registrado.</small></span>
+    <button type="button">Volver a mi panel</button>`;
+  f.querySelector('button').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try { await api('POST', '/api/v1/admin/vista/salir', {}); } finally { location.href = '/admin/'; }
+  });
+  document.body.prepend(f);
+  document.body.classList.add('con-franja');
+  const salirBtn = document.getElementById('salir');
+  if (salirBtn) salirBtn.classList.add('oculto');
+}

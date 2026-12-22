@@ -3,6 +3,9 @@ import { json, leerJson, HttpError, ahoraIso, ipDe } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion, auditar } from '../lib/auth.js';
 import { porcentajes } from './finanzas.js';
+import { ASIGNADAS, COMPLETADAS } from './ordenes.js';
+import { hoyChile } from '../lib/fechas.js';
+import { datosVista } from './auth.js';
 
 function links(origen, slug) {
   return {
@@ -36,6 +39,7 @@ export async function ver(request, env) {
     links: links(new URL(request.url).origin, n.slug),
     asignacion: await reglaAsignacion(env, s.negocio.id),
     usuario: s.usuario,
+    vista: datosVista(s),
   });
 }
 
@@ -125,4 +129,60 @@ export async function publico(request, env, slug) {
   const n = await env.DB.prepare("SELECT nombre, color_primario, COALESCE(whatsapp, telefono) AS whatsapp FROM gp_negocios WHERE slug = ? AND estado = 'activo'").bind(s).first();
   if (!n) throw new HttpError(404, 'Negocio no encontrado.');
   return json({ ok: true, negocio: n });
+}
+
+// ---------- Resumen del día (pantalla de inicio del panel) ----------
+// Órdenes de hoy en la hora de Chile, lo que espera asignación y quién lleva más trabajos este mes.
+// Las cifras de plata las pide el panel aparte a Finanzas, que es solo del dueño.
+export async function hoy(request, env) {
+  const s = await exigirSesion(env, request, ['dueno', 'operador']);
+  const nid = s.negocio.id;
+  const h = hoyChile();
+  const completadas = COMPLETADAS.map(() => '?').join(',');
+  const asignadas = ASIGNADAS.map(() => '?').join(',');
+  const c = await env.DB.prepare(
+    `SELECT
+       SUM(CASE WHEN estado <> 'cancelada' AND substr(datetime(creado_en, ?), 1, 10) = ? THEN 1 ELSE 0 END) AS creadas_hoy,
+       SUM(CASE WHEN estado <> 'cancelada' AND substr(fecha_programada, 1, 10) = ? THEN 1 ELSE 0 END) AS programadas_hoy,
+       SUM(CASE WHEN estado IN (${completadas}) AND substr(datetime(completada_en, ?), 1, 10) = ? THEN 1 ELSE 0 END) AS completadas_hoy,
+       SUM(CASE WHEN estado = 'recibida' THEN 1 ELSE 0 END) AS sin_asignar,
+       SUM(CASE WHEN estado IN (${asignadas}) THEN 1 ELSE 0 END) AS asignadas
+     FROM gp_ordenes WHERE negocio_id = ?`
+  ).bind(h.off, h.fecha, h.fecha, ...COMPLETADAS, h.off, h.fecha, ...ASIGNADAS, nid).first();
+
+  // Las del día: programadas para hoy, recibidas hoy o todavía sin técnico.
+  const { results: ordenes } = await env.DB.prepare(
+    `SELECT o.id, o.numero, o.estado, o.fecha_programada, o.creado_en, o.comuna,
+            c.nombre AS cliente_nombre, v.patente, v.marca, v.modelo, v.anio, u.nombre AS tecnico_nombre
+       FROM gp_ordenes o
+       JOIN gp_clientes c ON c.id = o.cliente_id
+       LEFT JOIN gp_vehiculos v ON v.id = o.vehiculo_id
+       LEFT JOIN gp_usuarios u ON u.id = o.tecnico_id
+      WHERE o.negocio_id = ? AND o.estado <> 'cancelada'
+        AND (substr(o.fecha_programada, 1, 10) = ? OR substr(datetime(o.creado_en, ?), 1, 10) = ? OR o.estado = 'recibida')
+      ORDER BY (o.estado = 'recibida') DESC, o.fecha_programada IS NULL, o.fecha_programada, o.id DESC
+      LIMIT 12`
+  ).bind(nid, h.fecha, h.off, h.fecha).all();
+
+  const { results: tecnicos } = await env.DB.prepare(
+    `SELECT u.id, u.nombre, COUNT(*) AS trabajos
+       FROM gp_ordenes o JOIN gp_usuarios u ON u.id = o.tecnico_id
+      WHERE o.negocio_id = ? AND o.estado IN (${completadas}) AND substr(datetime(o.completada_en, ?), 1, 7) = ?
+      GROUP BY u.id ORDER BY trabajos DESC, u.nombre LIMIT 3`
+  ).bind(nid, ...COMPLETADAS, h.off, h.mes).all();
+
+  return json({
+    ok: true,
+    fecha: h.fecha,
+    mes: h.mes,
+    cifras: {
+      creadas_hoy: c?.creadas_hoy || 0,
+      programadas_hoy: c?.programadas_hoy || 0,
+      completadas_hoy: c?.completadas_hoy || 0,
+      sin_asignar: c?.sin_asignar || 0,
+      asignadas: c?.asignadas || 0,
+    },
+    ordenes,
+    tecnicos_del_mes: tecnicos,
+  });
 }

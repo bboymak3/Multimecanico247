@@ -15,7 +15,8 @@
 <header class="barra"><h1 id="titulo">Panel</h1><button id="salir" class="chico">Salir</button></header>
 <main>
   <nav class="pestanas" aria-label="Secciones">
-    <button type="button" data-vista="ordenes" class="activa">Órdenes</button>
+    <button type="button" data-vista="inicio" class="activa">Inicio</button>
+    <button type="button" data-vista="ordenes">Órdenes</button>
     <button type="button" data-vista="agenda">Agenda</button>
     <button type="button" data-vista="mapa">Mapa</button>
     <button type="button" data-vista="clientes">Clientes</button>
@@ -23,7 +24,9 @@
     <button type="button" data-vista="negocio">Mi negocio</button>
   </nav>
 
-  <div id="vista-ordenes">
+  <div id="vista-inicio"><div id="inicio"><p class="vacio">Cargando el resumen del día…</p></div></div>
+
+  <div id="vista-ordenes" class="oculto">
     <section class="tarjeta">
       <div class="cabecera">
         <h2>Órdenes de trabajo</h2>
@@ -274,5 +277,6 @@
 <script type="module" src="/static/panel-clientes.js"></script>
 <script type="module" src="/static/panel-finanzas.js"></script>
 <script type="module" src="/static/panel-agenda.js"></script>
+<script type="module" src="/static/panel-inicio.js"></script>
 </body>
 </html>

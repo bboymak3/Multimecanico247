@@ -1,5 +1,5 @@
 // App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
-import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
+import { $, api, esc, fecha, mostrarError, salir, franjaVista } from './comun.js';
 import { etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 import { crearCalendario, TIPOS } from './agenda-comun.js';
@@ -109,6 +109,7 @@ $('#recargar').addEventListener('click', cargar);
 (async () => {
   const r = await api('GET', '/api/v1/auth/yo');
   $('#titulo').textContent = r.negocio ? r.negocio.nombre : 'App de técnicos';
+  franjaVista(r.vista);
   $('#hola').textContent = `Hola, ${r.usuario.nombre.split(' ')[0]}`;
   await cargar();
   crearCalendario($('#t-cal'), {
