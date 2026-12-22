@@ -11,6 +11,7 @@ import * as ordenes from './routes/ordenes.js';
 import * as express from './routes/express.js';
 import * as trabajo from './routes/trabajo.js';
 import * as finanzas from './routes/finanzas.js';
+import * as restablecer from './routes/restablecer.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -56,6 +57,10 @@ const RUTAS = [
   ['GET', '/api/v1/admin/clientes', admin.listarClientes],
   ['GET', '/api/v1/admin/tecnicos', admin.listarTecnicos],
   ['POST', '/api/v1/admin/negocios/:id/estado', admin.cambiarEstado],
+  ['POST', '/api/v1/admin/negocios/:id/restablecer', restablecer.crearParaDueno],
+
+  ['GET', '/api/v1/restablecer', restablecer.ver],
+  ['POST', '/api/v1/restablecer', restablecer.cambiar],
   ['GET', '/api/v1/admin/invitaciones', invitaciones.adminListar],
   ['POST', '/api/v1/admin/invitaciones', invitaciones.adminCrear],
   ['POST', '/api/v1/admin/invitaciones/:id/revocar', invitaciones.adminRevocar],
@@ -162,6 +167,10 @@ async function paginas(request, env, ruta) {
   if (ruta === '/login' || ruta === '/login/') {
     if (ruta === '/login') return redirigir(request, '/login/');
     return pantalla(request, env, 'login');
+  }
+  if (ruta === '/restablecer' || ruta === '/restablecer/') {
+    if (ruta === '/restablecer') return redirigir(request, '/restablecer/' + new URL(request.url).search);
+    return pantalla(request, env, 'restablecer');
   }
   if (ruta === '/registro' || ruta === '/registro/') {
     if (ruta === '/registro') return redirigir(request, '/registro/' + new URL(request.url).search);

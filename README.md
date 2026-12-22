@@ -70,6 +70,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - En `/admin/`, el administrador general ve **todas las órdenes** de todos los negocios, con filtro por negocio, por técnico y por estado, y búsqueda por patente, número, cliente o celular. También ve **todos los clientes** con su negocio. Es solo para mirar: cada negocio atiende sus órdenes desde su propio panel.
 - En el panel de cada negocio, la bandeja de órdenes tiene un **filtro por técnico**.
 - La lista de negocios muestra los links de cada uno (panel, app de técnicos y Orden Express) con botón para copiar. Las contraseñas nunca se muestran: se guardan cifradas.
+- También muestra con qué celular o email entra el dueño y el botón **Link para cambiar contraseña**: crea un link de un solo uso que vence en 2 horas, donde el dueño elige su contraseña nueva. Al usarlo se cierran sus sesiones abiertas. Migración 0006: tabla `gp_restablecer` (solo guarda el hash del link).
 
 ## Estructura
 
@@ -79,6 +80,7 @@ migrations/0002_nucleo.sql   tablas gp_ de clientes, vehículos, contadores, ór
 migrations/0003_express.sql  link de seguimiento, fotos (gp_fotos) y límites de la Orden Express
 migrations/0004_cierre.sql   etapa de las fotos y datos del cierre del trabajo
 migrations/0005_finanzas.sql comisiones, liquidaciones, adelantos, gastos e ítems del cierre
+migrations/0006_restablecer.sql links de un solo uso para cambiar la contraseña
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
 src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express, trabajo, finanzas

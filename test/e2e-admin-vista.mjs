@@ -124,4 +124,30 @@ r = await sa.pedir('POST', `/api/v1/ordenes/${oA1}/monto`, { decision: 'aprobar'
 assert.equal(r.status, 404, 'la aprobación de monto antigua ya no existe');
 ok('rutas internas, direcciones mal formadas y la aprobación de monto antigua no responden');
 
+// 6. Link de un solo uso para que el dueño cambie su contraseña.
+const filaA = (await sa.pedir('GET', '/api/v1/admin/negocios')).data.negocios.find((n) => n.id === idA);
+assert.ok(filaA.dueno_telefono && filaA.dueno_telefono.startsWith('+569'), 'el admin ve con qué celular entra el dueño');
+assert.equal((await A.pedir('POST', `/api/v1/admin/negocios/${idA}/restablecer`, {})).status, 403, 'el dueño no crea links');
+const viejo = (await sa.pedir('POST', `/api/v1/admin/negocios/${idA}/restablecer`, {})).data.link;
+r = await sa.pedir('POST', `/api/v1/admin/negocios/${idA}/restablecer`, {});
+assert.equal(r.status, 201);
+assert.equal(r.data.dueno.telefono, filaA.dueno_telefono);
+assert.ok(!JSON.stringify(r.data).includes('password'), 'nunca se devuelve una contraseña');
+const tk = new URL(r.data.link).searchParams.get('t');
+const tkViejo = new URL(viejo).searchParams.get('t');
+const anon = new Cliente();
+assert.equal((await anon.pedir('GET', `/api/v1/restablecer?t=${tkViejo}`)).status, 404, 'el link anterior queda anulado');
+r = await anon.pedir('GET', `/api/v1/restablecer?t=${tk}`);
+assert.equal(r.status, 200); assert.equal(r.data.negocio, 'Vista A');
+assert.equal((await anon.pedir('POST', '/api/v1/restablecer', { t: tk, password: 'corta' })).status, 400, 'contraseña débil');
+r = await anon.pedir('POST', '/api/v1/restablecer', { t: tk, password: 'NuevaClave2027' });
+assert.equal(r.status, 200, JSON.stringify(r.data));
+assert.equal((await anon.pedir('POST', '/api/v1/restablecer', { t: tk, password: 'OtraClave2027' })).status, 404, 'el link sirve una sola vez');
+assert.equal((await A.pedir('GET', '/api/v1/negocio')).status, 401, 'se cierran las sesiones abiertas del dueño');
+assert.equal((await new Cliente().pedir('POST', '/api/v1/auth/login', { usuario: filaA.dueno_telefono, password: 'dueno1234' })).status, 401, 'la contraseña vieja ya no sirve');
+r = await new Cliente().pedir('POST', '/api/v1/auth/login', { usuario: filaA.dueno_telefono, password: 'NuevaClave2027' });
+assert.equal(r.status, 200, 'entra con la contraseña nueva');
+assert.match(r.data.redirect, new RegExp(`/n/vista-a-${sufijo}/`));
+ok('link de un solo uso: el dueño elige su contraseña nueva, la vieja deja de servir y se cierran sus sesiones');
+
 console.log(`\nTodas las pruebas de la vista general pasaron (${paso}).`);

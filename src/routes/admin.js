@@ -11,7 +11,9 @@ export async function listarNegocios(request, env) {
     `SELECT n.id, n.slug, n.nombre, n.telefono, n.comuna, n.estado, n.creado_en,
             (SELECT COUNT(*) FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.activo = 1) AS usuarios_activos,
             (SELECT COUNT(*) FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.activo = 1 AND u.es_tecnico = 1) AS tecnicos_activos,
-            (SELECT u.nombre FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.rol = 'dueno' ORDER BY u.id LIMIT 1) AS dueno
+            (SELECT u.nombre FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.rol = 'dueno' ORDER BY u.id LIMIT 1) AS dueno,
+            (SELECT u.telefono FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.rol = 'dueno' ORDER BY u.id LIMIT 1) AS dueno_telefono,
+            (SELECT u.email FROM gp_usuarios u WHERE u.negocio_id = n.id AND u.rol = 'dueno' ORDER BY u.id LIMIT 1) AS dueno_email
        FROM gp_negocios n ORDER BY n.id DESC LIMIT 500`
   ).all();
   return json({ ok: true, negocios: results });

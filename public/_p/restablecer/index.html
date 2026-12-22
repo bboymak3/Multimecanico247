@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Cambiar contraseña · multimecanico247</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1>multimecanico247</h1></header>
+<main class="angosto">
+  <p id="cargando" class="vacio">Revisando el link…</p>
+  <form class="tarjeta oculto" id="form-clave" novalidate>
+    <h2 id="titulo">Elige tu contraseña nueva</h2>
+    <p id="para" class="ayuda"></p>
+    <label for="password">Contraseña nueva</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="ayuda">Al menos 8 caracteres, con letras y números.</p>
+    <label for="password2">Repite la contraseña</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password" required>
+    <button class="primario" type="submit">Guardar contraseña</button>
+    <div id="msg" class="error" role="alert"></div>
+  </form>
+  <div id="listo" class="tarjeta oculto">
+    <h2>Contraseña cambiada</h2>
+    <p>Ya puedes entrar con tu celular o email y tu contraseña nueva.</p>
+    <a class="boton" href="/login/">Iniciar sesión</a>
+  </div>
+  <div id="invalido" class="tarjeta oculto"><p id="invalido-texto"></p></div>
+</main>
+<script type="module" src="/static/restablecer.js"></script>
+</body>
+</html>

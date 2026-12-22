@@ -19,10 +19,26 @@ async function cargarNegocios() {
     tr.innerHTML = `<td><b>${esc(n.nombre)}</b>${n.comuna ? `<div class="ayuda">${esc(n.comuna)}</div>` : ''}
       <div class="links-negocio">${links.map(([t, u]) => `<div class="link-negocio"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>
         <button type="button" class="chico" data-copiar="${esc(u)}">Copiar</button></div>`).join('')}</div></td>
-      <td>${esc(n.dueno || '—')}</td><td>${n.tecnicos_activos}</td>
+      <td>${esc(n.dueno || '—')}${n.dueno ? `<div class="ayuda">Entra con ${esc([n.dueno_telefono, n.dueno_email].filter(Boolean).join(' o '))}</div>
+        <button type="button" class="chico restablecer">Link para cambiar contraseña</button><div class="link-clave"></div>` : ''}</td><td>${n.tecnicos_activos}</td>
       <td><span class="etiqueta ${ETIQUETA[n.estado]}">${esc(n.estado)}</span></td>
       <td><button class="chico estado-negocio" type="button">${n.estado === 'activo' ? 'Suspender' : 'Activar'}</button></td>`;
     for (const b of tr.querySelectorAll('[data-copiar]')) b.addEventListener('click', () => copiar(b.dataset.copiar, b));
+    const bClave = tr.querySelector('button.restablecer');
+    if (bClave) bClave.addEventListener('click', async () => {
+      if (!confirm(`¿Crear un link para que ${n.dueno} elija una contraseña nueva? Vence en 2 horas y anula los links anteriores.`)) return;
+      try {
+        const r = await api('POST', `/api/v1/admin/negocios/${n.id}/restablecer`, {});
+        const caja = tr.querySelector('.link-clave');
+        const wa = r.dueno.telefono ? 'https://wa.me/' + r.dueno.telefono.replace(/\D/g, '') + '?text=' +
+          encodeURIComponent(`Hola ${r.dueno.nombre.split(' ')[0]}, con este link eliges tu contraseña nueva de ${n.nombre} en multimecanico247. Vence en 2 horas: ${r.link}`) : null;
+        caja.innerHTML = `<div class="link-copia"><input readonly aria-label="Link para cambiar la contraseña" value="${esc(r.link)}">
+          <button type="button" class="chico">Copiar</button>${wa ? `<a class="etiqueta verde" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>
+          <div class="ayuda">Sirve una sola vez y vence ${esc(fecha(r.expira))}.</div>`;
+        caja.querySelector('button').addEventListener('click', (e) => copiar(r.link, e.target));
+        $('#msg-neg').textContent = '';
+      } catch (err) { mostrarError($('#msg-neg'), err); }
+    });
     tr.querySelector('button.estado-negocio').addEventListener('click', async () => {
       const nuevo = n.estado === 'activo' ? 'suspendido' : 'activo';
       if (nuevo === 'suspendido' && !confirm(`¿Suspender ${n.nombre}? Sus usuarios no podrán entrar hasta que lo actives.`)) return;
