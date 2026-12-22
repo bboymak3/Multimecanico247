@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administrador general · globalprov2</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1>globalprov2 · Administrador general</h1><button id="salir" class="chico">Salir</button></header>
+<main>
+  <section class="tarjeta">
+    <h2>Invitar a un técnico a crear su negocio</h2>
+    <form id="form-inv" novalidate>
+      <div class="fila">
+        <div><label for="nota">Para quién es (nota interna)</label><input id="nota" name="nota" maxlength="120" placeholder="Ej.: Juan, taller en Maipú"></div>
+        <div><label for="dias">Vence en</label>
+          <select id="dias" name="dias"><option value="2">2 días</option><option value="7" selected>7 días</option><option value="30">30 días</option></select></div>
+      </div>
+      <button class="primario" type="submit">Crear link de invitación</button>
+      <div id="msg-inv" class="error" role="alert"></div>
+    </form>
+    <div id="nuevo-link" class="oculto">
+      <p class="exito">Link creado. Envíalo por WhatsApp; solo se puede usar una vez.</p>
+      <div class="link-copia"><input id="link" readonly><button id="copiar" type="button">Copiar</button><a id="wa" class="etiqueta verde" target="_blank" rel="noopener">WhatsApp</a></div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Negocios</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Dueño</th><th>Técnicos activos</th><th>Estado</th><th></th></tr></thead><tbody id="negocios"></tbody></table></div>
+    <div id="msg-neg" class="error"></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Invitaciones enviadas</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Nota</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody id="invitaciones"></tbody></table></div>
+  </section>
+</main>
+<script type="module" src="/static/admin.js"></script>
+</body>
+</html>

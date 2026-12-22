@@ -1,0 +1,21 @@
+name = "globalprov2-multinegocio"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "generico_db"
+database_id = "38dd85ba-03dc-4937-af19-4d1c41a18f27"
+migrations_dir = "migrations"
+migrations_table = "gp_d1_migrations"
+
+[vars]
+APP_NAME = "globalprov2"
+SESSION_DAYS = "7"

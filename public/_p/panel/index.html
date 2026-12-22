@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel del negocio · globalprov2</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1 id="titulo">Panel</h1><button id="salir" class="chico">Salir</button></header>
+<main>
+  <section class="tarjeta">
+    <h2>Tus links</h2>
+    <label>Panel (este)</label><div class="link-copia"><input id="l-panel" readonly><button type="button" data-copia="l-panel">Copiar</button></div>
+    <label>App de técnicos</label><div class="link-copia"><input id="l-tecnicos" readonly><button type="button" data-copia="l-tecnicos">Copiar</button></div>
+    <label>Orden Express para tus clientes</label><div class="link-copia"><input id="l-express" readonly><button type="button" data-copia="l-express">Copiar</button></div>
+    <p class="ayuda">La Orden Express y las órdenes de trabajo llegan en las próximas fases.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Asignación de órdenes</h2>
+    <p id="regla"></p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Equipo</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Cuenta como técnico</th><th>Estado</th><th></th></tr></thead><tbody id="usuarios"></tbody></table></div>
+    <div id="msg-equipo" class="error"></div>
+    <form id="form-invitar" class="solo-dueno" novalidate>
+      <h2 class="subtitulo">Invitar a alguien a tu negocio</h2>
+      <div class="fila">
+        <div><label for="i-rol">Rol</label><select id="i-rol" name="rol"><option value="tecnico">Técnico</option><option value="operador">Operador (oficina)</option></select></div>
+        <div><label for="i-nota">Para quién es</label><input id="i-nota" name="nota" maxlength="120" placeholder="Ej.: Pedro"></div>
+      </div>
+      <button class="primario" type="submit">Crear link de invitación</button>
+      <div id="msg-inv" class="error" role="alert"></div>
+      <div id="nuevo-link" class="oculto">
+        <p class="exito">Link creado. Envíalo por WhatsApp; sirve una sola vez y vence en 7 días.</p>
+        <div class="link-copia"><input id="link" readonly><button type="button" data-copia="link">Copiar</button><a id="wa" class="etiqueta verde" target="_blank" rel="noopener">WhatsApp</a></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="tarjeta solo-dueno">
+    <h2>Datos del negocio</h2>
+    <form id="form-negocio" novalidate>
+      <label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="80" required>
+      <div class="fila">
+        <div><label for="telefono">Teléfono</label><input id="telefono" name="telefono" inputmode="tel" required></div>
+        <div><label for="whatsapp">WhatsApp</label><input id="whatsapp" name="whatsapp" inputmode="tel"></div>
+      </div>
+      <div class="fila">
+        <div><label for="rut">RUT</label><input id="rut" name="rut"></div>
+        <div><label for="email">Email</label><input id="email" name="email" type="email"></div>
+      </div>
+      <div class="fila">
+        <div><label for="direccion">Dirección</label><input id="direccion" name="direccion" maxlength="160"></div>
+        <div><label for="comuna">Comuna</label><input id="comuna" name="comuna" maxlength="60"></div>
+      </div>
+      <label for="color_primario">Color de tu marca</label><input id="color_primario" name="color_primario" type="color">
+      <button class="primario" type="submit">Guardar cambios</button>
+      <div id="msg-negocio" class="error" role="alert"></div>
+    </form>
+  </section>
+
+  <section class="tarjeta solo-dueno">
+    <h2>Invitaciones de tu equipo</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Para</th><th>Rol</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody id="invitaciones"></tbody></table></div>
+  </section>
+</main>
+<script type="module" src="/static/panel.js"></script>
+</body>
+</html>

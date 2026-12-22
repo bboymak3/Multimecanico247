@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Registro · globalprov2</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1>globalprov2</h1></header>
+<main class="angosto">
+  <div id="cargando" class="tarjeta">Revisando tu invitación…</div>
+  <div id="invalida" class="tarjeta oculto"><h2>Invitación no válida</h2><p id="invalida-msg"></p></div>
+
+  <form id="form-registro" class="oculto" novalidate>
+    <div class="tarjeta" id="bloque-negocio">
+      <h2>Datos de tu negocio</h2>
+      <label for="n-nombre">Nombre del negocio</label>
+      <input id="n-nombre" name="n_nombre" maxlength="80" required>
+      <label for="n-slug">Link de tu negocio</label>
+      <input id="n-slug" name="n_slug" maxlength="40" required>
+      <div class="ayuda" id="slug-ayuda">Tus links quedarán como /n/<b>tu-negocio</b>/</div>
+      <div class="fila">
+        <div><label for="n-telefono">Teléfono del negocio</label><input id="n-telefono" name="n_telefono" inputmode="tel" placeholder="+56 9 1234 5678" required></div>
+        <div><label for="n-rut">RUT del negocio (opcional)</label><input id="n-rut" name="n_rut" placeholder="12.345.678-5"></div>
+      </div>
+      <div class="fila">
+        <div><label for="n-email">Email del negocio (opcional)</label><input id="n-email" name="n_email" type="email"></div>
+        <div><label for="n-whatsapp">WhatsApp (opcional)</label><input id="n-whatsapp" name="n_whatsapp" inputmode="tel" placeholder="Si es distinto al teléfono"></div>
+      </div>
+      <div class="fila">
+        <div><label for="n-direccion">Dirección (opcional)</label><input id="n-direccion" name="n_direccion" maxlength="160"></div>
+        <div><label for="n-comuna">Comuna (opcional)</label><input id="n-comuna" name="n_comuna" maxlength="60"></div>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2 id="titulo-persona">Tus datos de acceso</h2>
+      <p id="texto-invitacion" class="ayuda"></p>
+      <label for="u-nombre">Tu nombre</label>
+      <input id="u-nombre" name="u_nombre" maxlength="80" autocomplete="name" required>
+      <div class="fila">
+        <div><label for="u-telefono">Tu celular</label><input id="u-telefono" name="u_telefono" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required></div>
+        <div><label for="u-email">Tu email (opcional)</label><input id="u-email" name="u_email" type="email" autocomplete="email"></div>
+      </div>
+      <label for="u-password">Contraseña</label>
+      <input id="u-password" name="u_password" type="password" autocomplete="new-password" required>
+      <div class="ayuda">Mínimo 8 caracteres, con letras y números.</div>
+      <label for="u-password2">Repite la contraseña</label>
+      <input id="u-password2" name="u_password2" type="password" autocomplete="new-password" required>
+      <button class="primario" type="submit">Crear mi cuenta</button>
+      <div id="msg" class="error" role="alert"></div>
+    </div>
+  </form>
+</main>
+<script type="module" src="/static/registro.js"></script>
+</body>
+</html>

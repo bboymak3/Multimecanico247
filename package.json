@@ -1,0 +1,17 @@
+{
+  "name": "globalprov2-multinegocio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "globalprov2 multi-negocio: panel, app de técnicos y Orden Express por negocio (Cloudflare Workers + D1)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "migrar:local": "wrangler d1 migrations apply DB --local",
+    "migrar:remoto": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

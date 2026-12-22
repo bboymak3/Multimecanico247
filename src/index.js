@@ -1,0 +1,137 @@
+// globalprov2 multi-negocio · Worker principal (fase 1: acceso, invitaciones, registro y equipo).
+import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
+import { leerSesion, inicioPara } from './lib/auth.js';
+import * as auth from './routes/auth.js';
+import * as invitaciones from './routes/invitaciones.js';
+import * as registro from './routes/registro.js';
+import * as negocio from './routes/negocio.js';
+import * as admin from './routes/admin.js';
+
+// Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
+const RUTAS = [
+  ['POST', '/api/v1/auth/login', auth.login],
+  ['POST', '/api/v1/auth/logout', auth.logout],
+  ['GET', '/api/v1/auth/yo', auth.yo],
+
+  ['GET', '/api/v1/registro/invitacion', registro.verInvitacion],
+  ['GET', '/api/v1/registro/slug', registro.revisarSlug],
+  ['POST', '/api/v1/registro', registro.registrar],
+
+  ['GET', '/api/v1/negocio', negocio.ver],
+  ['PUT', '/api/v1/negocio', negocio.actualizar],
+  ['GET', '/api/v1/negocio/usuarios', negocio.listarUsuarios],
+  ['PUT', '/api/v1/negocio/usuarios/:id', negocio.actualizarUsuario],
+  ['GET', '/api/v1/negocio/invitaciones', invitaciones.negocioListar],
+  ['POST', '/api/v1/negocio/invitaciones', invitaciones.negocioCrear],
+  ['POST', '/api/v1/negocio/invitaciones/:id/revocar', invitaciones.negocioRevocar],
+
+  ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
+  ['POST', '/api/v1/admin/negocios/:id/estado', admin.cambiarEstado],
+  ['GET', '/api/v1/admin/invitaciones', invitaciones.adminListar],
+  ['POST', '/api/v1/admin/invitaciones', invitaciones.adminCrear],
+  ['POST', '/api/v1/admin/invitaciones/:id/revocar', invitaciones.adminRevocar],
+
+  ['GET', '/api/v1/p/:slug', negocio.publico],
+];
+
+function coincide(patron, ruta) {
+  const a = patron.split('/');
+  const b = ruta.split('/');
+  if (a.length !== b.length) return null;
+  const params = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].startsWith(':')) params.push(decodeURIComponent(b[i]));
+    else if (a[i] !== b[i]) return null;
+  }
+  return params;
+}
+
+async function api(request, env, ruta) {
+  exigirMismoOrigen(request);
+  let rutaExiste = false;
+  for (const [metodo, patron, fn] of RUTAS) {
+    const params = coincide(patron, ruta);
+    if (!params) continue;
+    rutaExiste = true;
+    if (metodo === request.method) return fn(request, env, ...params);
+  }
+  throw new HttpError(rutaExiste ? 405 : 404, rutaExiste ? 'Método no permitido.' : 'Ruta no encontrada.');
+}
+
+// Sirve una pantalla (HTML estático de /public) con cabeceras de seguridad.
+async function pantalla(request, env, carpeta) {
+  const url = new URL(`/_p/${carpeta}/`, request.url);
+  const r = await env.ASSETS.fetch(new Request(url, { method: 'GET', headers: request.headers }));
+  return conSeguridad(r, { html: true });
+}
+
+function redirigir(request, ruta) {
+  return Response.redirect(new URL(ruta, request.url).toString(), 302);
+}
+
+function aLogin(request) {
+  const u = new URL(request.url);
+  return redirigir(request, `/login/?next=${encodeURIComponent(u.pathname)}`);
+}
+
+async function paginas(request, env, ruta) {
+  // Rutas de cada negocio: /n/<slug>/, /n/<slug>/tecnicos/, /n/<slug>/orden-express/
+  const m = ruta.match(/^\/n\/([a-z0-9-]{3,40})(\/(?:tecnicos|orden-express)?)?\/?$/);
+  if (m) {
+    const slug = m[1];
+    const seccion = (m[2] || '/').replace(/\//g, '');
+    if (!ruta.endsWith('/')) return redirigir(request, ruta + '/');
+
+    if (seccion === 'orden-express') return pantalla(request, env, 'express');
+
+    const s = await leerSesion(env, request);
+    if (!s || !s.negocio || s.negocio.slug !== slug) return aLogin(request);
+    if (seccion === 'tecnicos') return pantalla(request, env, 'tecnicos');
+    if (s.usuario.rol === 'tecnico') return redirigir(request, `/n/${slug}/tecnicos/`);
+    return pantalla(request, env, 'panel');
+  }
+
+  if (ruta === '/admin' || ruta === '/admin/') {
+    const s = await leerSesion(env, request);
+    if (!s || s.usuario.rol !== 'superadmin') return aLogin(request);
+    if (ruta === '/admin') return redirigir(request, '/admin/');
+    return pantalla(request, env, 'admin');
+  }
+
+  if (ruta === '/login' || ruta === '/login/') {
+    if (ruta === '/login') return redirigir(request, '/login/');
+    return pantalla(request, env, 'login');
+  }
+  if (ruta === '/registro' || ruta === '/registro/') {
+    if (ruta === '/registro') return redirigir(request, '/registro/' + new URL(request.url).search);
+    return pantalla(request, env, 'registro');
+  }
+
+  if (ruta === '/') {
+    const s = await leerSesion(env, request);
+    if (!s) return redirigir(request, '/login/');
+    return redirigir(request, inicioPara(s.usuario, s.negocio || {}));
+  }
+
+  // Las pantallas internas solo se sirven a través de las rutas de arriba.
+  if (ruta.startsWith('/_p/')) return new Response('No encontrado', { status: 404 });
+
+  // Archivos estáticos (CSS, JS, íconos).
+  const r = await env.ASSETS.fetch(request);
+  return conSeguridad(r);
+}
+
+export default {
+  async fetch(request, env) {
+    const ruta = new URL(request.url).pathname;
+    try {
+      if (ruta.startsWith('/api/')) return await api(request, env, ruta);
+      return await paginas(request, env, ruta);
+    } catch (err) {
+      if (ruta.startsWith('/api/')) return errorJson(err);
+      console.error('Error en página:', err && err.stack ? err.stack : err);
+      return new Response('Ocurrió un error. Intenta de nuevo.', { status: 500 });
+    }
+  },
+};
+

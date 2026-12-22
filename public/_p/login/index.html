@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Iniciar sesión · globalprov2</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1>globalprov2</h1></header>
+<main class="angosto">
+  <form class="tarjeta" id="form-login" novalidate>
+    <h2>Iniciar sesión</h2>
+    <label for="usuario">Email o celular</label>
+    <input id="usuario" name="usuario" autocomplete="username" required>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="primario" type="submit">Entrar</button>
+    <div id="msg" class="error" role="alert"></div>
+  </form>
+  <p class="vacio">¿No tienes cuenta? El acceso es solo con invitación.</p>
+</main>
+<script type="module" src="/static/login.js"></script>
+</body>
+</html>
