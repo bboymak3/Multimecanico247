@@ -34,6 +34,40 @@
   </section>
 
   <section class="tarjeta">
+    <h2>Órdenes de todos los negocios</h2>
+    <p class="ayuda">Solo para mirar. Cada negocio las atiende desde su propio panel.</p>
+    <div class="fila filtros">
+      <div><label for="a-negocio">Negocio</label><select id="a-negocio"><option value="">Todos los negocios</option></select></div>
+      <div><label for="a-tecnico">Técnico</label><select id="a-tecnico"><option value="">Todos los técnicos</option></select></div>
+      <div><label for="a-estado">Mostrar</label>
+        <select id="a-estado">
+          <option value="todas">Todas</option>
+          <option value="abiertas">Abiertas</option>
+          <option value="recibida">Sin asignar</option>
+          <option value="asignada">Pendientes de visita</option>
+          <option value="en_camino">En camino</option>
+          <option value="en_sitio">En el lugar</option>
+          <option value="en_progreso">En progreso</option>
+          <option value="completada">Completadas</option>
+          <option value="cerrada">Cerradas</option>
+          <option value="cancelada">Canceladas</option>
+        </select></div>
+      <div><label for="a-q">Buscar</label><input id="a-q" placeholder="Patente, N°, cliente o celular" maxlength="60"></div>
+    </div>
+    <p id="a-conteo" class="ayuda"></p>
+    <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>N°</th><th>Vehículo</th><th>Cliente</th><th>Estado</th><th>Técnico</th><th>Total</th><th>Fecha</th></tr></thead><tbody id="a-ordenes"></tbody></table></div>
+    <div id="msg-ord" class="error" role="alert"></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Clientes de todos los negocios</h2>
+    <p class="ayuda">Usa el mismo filtro de negocio de arriba.</p>
+    <div><label for="a-qc">Buscar</label><input id="a-qc" placeholder="Nombre, celular o patente" maxlength="60"></div>
+    <p id="a-conteo-c" class="ayuda"></p>
+    <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Cliente</th><th>Patentes</th><th>Órdenes</th></tr></thead><tbody id="a-clientes"></tbody></table></div>
+  </section>
+
+  <section class="tarjeta">
     <h2>Invitaciones enviadas</h2>
     <div class="tabla-scroll"><table><thead><tr><th>Nota</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody id="invitaciones"></tbody></table></div>
   </section>

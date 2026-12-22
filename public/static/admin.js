@@ -1,4 +1,5 @@
 import { $, api, esc, fecha, mostrarError, copiar, datosFormulario, salir } from './comun.js';
+import { etiquetaEstado, pesos, vehiculoTexto } from './ordenes-comun.js';
 
 $('#salir').addEventListener('click', salir);
 
@@ -22,6 +23,7 @@ async function cargarNegocios() {
     });
     tb.appendChild(tr);
   }
+  return r.negocios;
 }
 
 async function cargarInvitaciones() {
@@ -54,5 +56,64 @@ $('#form-inv').addEventListener('submit', async (e) => {
 });
 $('#copiar').addEventListener('click', (e) => copiar($('#link').value, e.target));
 
-cargarNegocios();
+// ---------- Vista general: órdenes y clientes de todos los negocios (solo lectura) ----------
+let tecnicos = [];
+function llenarTecnicos() {
+  const neg = $('#a-negocio').value;
+  const actual = $('#a-tecnico').value;
+  const lista = tecnicos.filter((t) => !neg || String(t.negocio_id) === neg);
+  $('#a-tecnico').innerHTML = '<option value="">Todos los técnicos</option>' + lista.map((t) =>
+    `<option value="${t.id}">${esc(t.nombre)}${neg ? '' : ` · ${esc(t.negocio_nombre)}`}${t.activo ? '' : ' (desactivado)'}</option>`).join('');
+  if (lista.some((t) => String(t.id) === actual)) $('#a-tecnico').value = actual;
+}
+
+async function cargarFiltros(negocios) {
+  $('#a-negocio').innerHTML = '<option value="">Todos los negocios</option>' + negocios.map((n) => `<option value="${n.id}">${esc(n.nombre)}</option>`).join('');
+  tecnicos = (await api('GET', '/api/v1/admin/tecnicos')).tecnicos;
+  llenarTecnicos();
+}
+
+async function cargarOrdenes() {
+  const p = new URLSearchParams({ estado: $('#a-estado').value });
+  if ($('#a-negocio').value) p.set('negocio_id', $('#a-negocio').value);
+  if ($('#a-tecnico').value) p.set('tecnico_id', $('#a-tecnico').value);
+  if ($('#a-q').value.trim()) p.set('q', $('#a-q').value.trim());
+  try {
+    const r = await api('GET', '/api/v1/admin/ordenes?' + p);
+    $('#a-conteo').textContent = r.ordenes.length >= 300 ? 'Mostrando las 300 más recientes.' : `${r.ordenes.length} ${r.ordenes.length === 1 ? 'orden' : 'órdenes'}.`;
+    $('#a-ordenes').innerHTML = r.ordenes.length ? r.ordenes.map((o) => `<tr>
+      <td>${esc(o.negocio_nombre)}</td><td><b>#${o.numero}</b></td><td>${esc(vehiculoTexto(o))}</td>
+      <td>${esc(o.cliente_nombre)}<div class="ayuda">${esc(o.cliente_telefono)}</div></td>
+      <td>${etiquetaEstado(o.estado)}</td><td>${esc(o.tecnico_nombre || '—')}</td>
+      <td>${o.monto_final !== null ? esc(pesos(o.monto_final)) + (o.estado_pago === 'pendiente' ? '<div class="ayuda">sin pagar</div>' : '') : '—'}</td>
+      <td>${esc(fecha(o.creado_en))}</td></tr>`).join('')
+      : '<tr><td colspan="8" class="vacio">No hay órdenes con este filtro.</td></tr>';
+    $('#msg-ord').textContent = '';
+  } catch (err) { mostrarError($('#msg-ord'), err); }
+}
+
+async function cargarClientes() {
+  const p = new URLSearchParams();
+  if ($('#a-negocio').value) p.set('negocio_id', $('#a-negocio').value);
+  if ($('#a-qc').value.trim()) p.set('q', $('#a-qc').value.trim());
+  const r = await api('GET', '/api/v1/admin/clientes?' + p);
+  $('#a-conteo-c').textContent = r.clientes.length >= 300 ? 'Mostrando los 300 más recientes.' : `${r.clientes.length} ${r.clientes.length === 1 ? 'cliente' : 'clientes'}.`;
+  $('#a-clientes').innerHTML = r.clientes.length ? r.clientes.map((c) => `<tr>
+    <td>${esc(c.negocio_nombre)}</td><td><b>${esc(c.nombre || 'Sin nombre')}</b><div class="ayuda">${esc(c.telefono || '')} ${esc(c.comuna || '')}</div></td>
+    <td>${esc(c.patentes || '—')}</td><td>${c.ordenes}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="vacio">No hay clientes con este filtro.</td></tr>';
+}
+
+let esperaO = null, esperaC = null;
+$('#a-negocio').addEventListener('change', () => { llenarTecnicos(); cargarOrdenes(); cargarClientes(); });
+$('#a-tecnico').addEventListener('change', cargarOrdenes);
+$('#a-estado').addEventListener('change', cargarOrdenes);
+$('#a-q').addEventListener('input', () => { clearTimeout(esperaO); esperaO = setTimeout(cargarOrdenes, 300); });
+$('#a-qc').addEventListener('input', () => { clearTimeout(esperaC); esperaC = setTimeout(cargarClientes, 300); });
+
+(async () => {
+  const negocios = await cargarNegocios();
+  await cargarFiltros(negocios);
+  await Promise.all([cargarOrdenes(), cargarClientes()]);
+})();
 cargarInvitaciones();

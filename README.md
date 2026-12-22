@@ -65,6 +65,11 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - **Recordatorio de pago:** en las órdenes terminadas sin pagar, y en la lista **Por cobrar a los clientes** de Finanzas.
 - El técnico ve en su app los mensajes al cliente de sus órdenes (en camino y terminado). Sin migración: usa el link de seguimiento de la fase 3.
 
+## Vista general del administrador
+
+- En `/admin/`, el administrador general ve **todas las órdenes** de todos los negocios, con filtro por negocio, por técnico y por estado, y búsqueda por patente, número, cliente o celular. También ve **todos los clientes** con su negocio. Es solo para mirar: cada negocio atiende sus órdenes desde su propio panel.
+- En el panel de cada negocio, la bandeja de órdenes tiene un **filtro por técnico**.
+
 ## Estructura
 
 ```
@@ -84,6 +89,7 @@ test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos 
 test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y el cierre
 test/e2e-fase5.mjs           prueba de punta a punta de finanzas, liquidaciones, adelantos y gastos
 test/e2e-fase6.mjs           prueba de punta a punta de los mensajes de WhatsApp
+test/e2e-admin-vista.mjs     prueba de la vista general del administrador y el filtro por técnico
 ```
 
 ## Desarrollo local
@@ -103,6 +109,7 @@ BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase3.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase4.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase5.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase6.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-admin-vista.mjs
 ```
 
 ## Despliegue

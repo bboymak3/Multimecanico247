@@ -53,6 +53,9 @@ const RUTAS = [
   ['POST', '/api/v1/ordenes/:id/monto', trabajo.decidirMonto],
 
   ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
+  ['GET', '/api/v1/admin/ordenes', admin.listarOrdenes],
+  ['GET', '/api/v1/admin/clientes', admin.listarClientes],
+  ['GET', '/api/v1/admin/tecnicos', admin.listarTecnicos],
   ['POST', '/api/v1/admin/negocios/:id/estado', admin.cambiarEstado],
   ['GET', '/api/v1/admin/invitaciones', invitaciones.adminListar],
   ['POST', '/api/v1/admin/invitaciones', invitaciones.adminCrear],

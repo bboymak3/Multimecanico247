@@ -35,6 +35,7 @@ async function cargarLista() {
   const p = new URLSearchParams({ estado: $('#f-estado').value });
   const q = $('#f-q').value.trim();
   if (q) p.set('q', q);
+  if ($('#f-tecnico').value) p.set('tecnico_id', $('#f-tecnico').value);
   const r = await api('GET', '/api/v1/ordenes?' + p);
   const tb = $('#lista-ordenes');
   if (!r.ordenes.length) {
@@ -52,8 +53,18 @@ async function cargarLista() {
     </tr>`).join('');
 }
 
+// Filtro por técnico: todos los técnicos del negocio, también los desactivados que tienen órdenes.
+async function cargarFiltroTecnicos() {
+  const sel = $('#f-tecnico');
+  if (sel.dataset.listo) return;
+  const r = await api('GET', '/api/v1/negocio/usuarios');
+  const lista = r.usuarios.filter((u) => u.es_tecnico);
+  sel.innerHTML = '<option value="">Todos los técnicos</option>' + lista.map((u) => `<option value="${u.id}">${esc(u.nombre)}${u.activo ? '' : ' (desactivado)'}</option>`).join('');
+  sel.dataset.listo = '1';
+}
+
 export async function recargar() {
-  await Promise.all([cargarResumen(), cargarLista()]);
+  await Promise.all([cargarResumen(), cargarLista(), cargarFiltroTecnicos().catch(() => {})]);
 }
 
 $('#chips').addEventListener('click', (e) => {
@@ -63,6 +74,7 @@ $('#chips').addEventListener('click', (e) => {
   recargar();
 });
 $('#f-estado').addEventListener('change', recargar);
+$('#f-tecnico').addEventListener('change', cargarLista);
 let espera = null;
 $('#f-q').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargarLista, 300); });
 $('#lista-ordenes').addEventListener('click', (e) => {
