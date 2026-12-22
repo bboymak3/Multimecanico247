@@ -10,43 +10,40 @@ import { tokenAleatorio } from '../lib/crypto.js';
 import { tipoServicio } from '../lib/servicio.js';
 
 export const ESTADOS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
-export const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
+// Estados que se usan: Sin asignar (recibida), Asignada, Completada (cerrada) y Cancelada.
+// Los estados antiguos se respetan sin cambiar datos: en camino, en el lugar y en progreso cuentan como Asignada,
+// y completada cuenta como Completada.
+export const ASIGNADAS = ['asignada', 'en_camino', 'en_sitio', 'en_progreso'];
+export const COMPLETADAS = ['cerrada', 'completada'];
+export const ABIERTAS = ['recibida', ...ASIGNADAS];
+const GRUPOS = { abiertas: ABIERTAS, sin_asignar: ['recibida'], recibida: ['recibida'], asignada: ASIGNADAS, cerrada: COMPLETADAS, completada: COMPLETADAS, cancelada: ['cancelada'] };
 
-// Estados siguientes permitidos. "asignada" y "recibida" se alcanzan asignando o quitando el técnico.
-const SIGUIENTES = {
-  recibida: ['cancelada'],
-  asignada: ['en_camino', 'en_sitio', 'cancelada'],
-  en_camino: ['en_sitio', 'asignada', 'cancelada'],
-  en_sitio: ['en_progreso', 'cancelada'],
-  en_progreso: ['cancelada'], // a "completada" se llega con el cierre del trabajo
-  completada: ['cancelada'], // estado antiguo: hoy el cierre pasa directo a "cerrada"; se cierra con el formulario de cierre
-  cerrada: [],
-  cancelada: [],
-};
+// Condición SQL para filtrar por estado (o.estado). "todas" o vacío no filtra; sinCanceladas excluye las canceladas.
+export function condicionEstado(filtro, { sinCanceladas = false } = {}) {
+  if (!filtro || filtro === 'todas') return sinCanceladas && !filtro ? { sql: "o.estado <> 'cancelada'", args: [] } : null;
+  const lista = GRUPOS[filtro] || [validar.enumeracion(filtro, ESTADOS, 'el estado')];
+  return { sql: `o.estado IN (${lista.map(() => '?').join(',')})`, args: lista };
+}
 
-// Lo que puede hacer el técnico asignado en su propia orden.
-const SIGUIENTES_TECNICO = {
-  asignada: ['en_camino', 'en_sitio'],
-  en_camino: ['en_sitio'],
-  en_sitio: ['en_progreso'],
-  // Desde "en el lugar" o "en progreso" el técnico cierra la orden con el formulario de cierre.
-};
+// El dueño o un operador solo cancela; asignar y quitar el técnico van por su propio botón,
+// y completar la orden va por el formulario de cierre (técnico o personal).
+const PUEDE_CANCELAR = [...ABIERTAS, 'completada'];
 
-// Se puede cambiar o quitar el técnico mientras no haya empezado el trabajo.
-const PUEDE_QUITAR_TECNICO = ['asignada', 'en_camino'];
-const PUEDE_CAMBIAR_TECNICO = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso'];
+// Se puede cambiar el técnico mientras la orden no esté completada; quitarlo deja la orden sin asignar.
+const PUEDE_QUITAR_TECNICO = ASIGNADAS;
+const PUEDE_CAMBIAR_TECNICO = ABIERTAS;
+export const PUEDE_COMPLETAR = [...ASIGNADAS, 'completada'];
 
 export const esPersonal = (s) => PERSONAL.includes(s.usuario.rol);
 
 export function puedeSubirFotos(s, o) {
   if (esPersonal(s)) return !['cerrada', 'cancelada'].includes(o.estado);
-  return o.tecnico_id === s.usuario.id && ['asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'].includes(o.estado);
+  return o.tecnico_id === s.usuario.id && PUEDE_COMPLETAR.includes(o.estado);
 }
 
+// Único cambio de estado manual: el personal cancela. El técnico no cambia estados; solo completa la orden.
 export function siguientesPara(s, orden) {
-  if (esPersonal(s)) return SIGUIENTES[orden.estado] || [];
-  if (orden.tecnico_id === s.usuario.id) return SIGUIENTES_TECNICO[orden.estado] || [];
-  return [];
+  return esPersonal(s) && PUEDE_CANCELAR.includes(orden.estado) ? ['cancelada'] : [];
 }
 
 async function tecnicoValido(env, negocioId, id) {
@@ -209,9 +206,8 @@ export async function listar(request, env) {
 
   const where = ['o.negocio_id = ?'];
   const args = [s.negocio.id];
-  if (filtro === 'abiertas') where.push(`o.estado IN (${ABIERTAS.map(() => '?').join(',')})`), args.push(...ABIERTAS);
-  else if (filtro === 'sin_asignar') where.push("o.estado = 'recibida'");
-  else if (filtro !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(filtro, ESTADOS, 'el estado'));
+  const ce = condicionEstado(filtro);
+  if (ce) where.push(ce.sql), args.push(...ce.args);
   if (soloMias) where.push('o.tecnico_id = ?'), args.push(s.usuario.id);
   else if (p.get('tecnico_id')) where.push('o.tecnico_id = ?'), args.push(validar.entero(p.get('tecnico_id'), 'el técnico'));
   if (t.q) {
@@ -232,7 +228,9 @@ export async function resumen(request, env) {
     .all();
   const conteo = Object.fromEntries(ESTADOS.map((e) => [e, 0]));
   for (const f of r.results) conteo[f.estado] = f.n;
-  return json({ ok: true, conteo, asignacion: await reglaAsignacion(env, s.negocio.id) });
+  const suma = (lista) => lista.reduce((a, e) => a + (conteo[e] || 0), 0);
+  const grupos = { sin_asignar: conteo.recibida, asignadas: suma(ASIGNADAS), completadas: suma(COMPLETADAS), canceladas: conteo.cancelada };
+  return json({ ok: true, conteo, grupos, asignacion: await reglaAsignacion(env, s.negocio.id) });
 }
 
 export async function ver(request, env, id) {
@@ -270,7 +268,7 @@ export async function ver(request, env, id) {
     puede_quitar_tecnico: esPersonal(s) && PUEDE_QUITAR_TECNICO.includes(o.estado),
     puede_editar: esPersonal(s) && !['cerrada', 'cancelada'].includes(o.estado),
     puede_editar_dinero: esPersonal(s) && o.estado !== 'cancelada' && !o.liquidacion_id,
-    puede_cerrar_trabajo: ['en_sitio', 'en_progreso', 'completada'].includes(o.estado) && (esPersonal(s) || o.tecnico_id === s.usuario.id) && !o.liquidacion_id,
+    puede_cerrar_trabajo: PUEDE_COMPLETAR.includes(o.estado) && !!o.tecnico_id && (esPersonal(s) || o.tecnico_id === s.usuario.id) && !o.liquidacion_id,
     puede_subir_fotos: puedeSubirFotos(s, o),
     es_personal: esPersonal(s),
     soy_el_tecnico: o.tecnico_id === s.usuario.id,
@@ -359,11 +357,11 @@ export async function asignar(request, env, id) {
     if (!PUEDE_CAMBIAR_TECNICO.includes(o.estado)) throw new HttpError(409, 'Ya no se puede cambiar el técnico de esta orden.');
     if (tecnicoId === o.tecnico_id) return json({ ok: true, estado: o.estado });
     const t = await tecnicoValido(env, s.negocio.id, tecnicoId);
-    nuevoEstado = o.estado === 'recibida' ? 'asignada' : o.estado;
+    nuevoEstado = 'asignada';
     detalle = o.tecnico_nombre ? `Cambió de ${o.tecnico_nombre} a ${t.nombre}` : `Asignada a ${t.nombre}`;
   } else {
     if (!o.tecnico_id) return json({ ok: true, estado: o.estado });
-    if (!PUEDE_QUITAR_TECNICO.includes(o.estado)) throw new HttpError(409, 'El trabajo ya empezó: cambia el técnico, no lo quites.');
+    if (!PUEDE_QUITAR_TECNICO.includes(o.estado)) throw new HttpError(409, 'Esta orden ya no tiene un técnico que quitar.');
     nuevoEstado = 'recibida';
     detalle = `Se quitó a ${o.tecnico_nombre}`;
   }

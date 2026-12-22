@@ -5,7 +5,7 @@ import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
 import { PERSONAL } from './clientes.js';
-import { ESTADOS, ABIERTAS, esPersonal } from './ordenes.js';
+import { condicionEstado, esPersonal } from './ordenes.js';
 import { TIPOS_SERVICIO } from '../lib/servicio.js';
 
 const TIPOS_EVENTO = [...TIPOS_SERVICIO.filter((t) => t !== 'otro'), 'bloqueo', 'otro'];
@@ -32,9 +32,8 @@ async function buscarOrdenes(env, { negocioId, tecnicoId, estado, tipo, desde, h
   const args = [];
   if (negocioId) where.push('o.negocio_id = ?'), args.push(negocioId);
   if (tecnicoId) where.push('o.tecnico_id = ?'), args.push(tecnicoId);
-  if (estado === 'abiertas') where.push(`o.estado IN (${ABIERTAS.map(() => '?').join(',')})`), args.push(...ABIERTAS);
-  else if (estado && estado !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(estado, ESTADOS, 'el estado'));
-  else where.push("o.estado <> 'cancelada'");
+  const ce = condicionEstado(estado, { sinCanceladas: true });
+  if (ce) where.push(ce.sql), args.push(...ce.args);
   if (tipo) where.push('o.tipo_servicio = ?'), args.push(validar.enumeracion(tipo, TIPOS_SERVICIO, 'el tipo de servicio'));
   const fecha = paraMapa ? "substr(COALESCE(o.fecha_programada, datetime(o.creado_en, '-3 hours')), 1, 10)" : 'substr(o.fecha_programada, 1, 10)';
   where.push(`${fecha} BETWEEN ? AND ?`), args.push(desde, hasta);

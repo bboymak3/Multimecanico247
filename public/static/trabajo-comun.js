@@ -32,8 +32,9 @@ function bloqueFotos() {
 export function htmlTrabajo(r) {
   const o = r.orden;
   if (r.puede_cerrar_trabajo) {
-    return `<form data-cierre novalidate class="tarjeta-interna">
-      <h3>Cerrar la orden</h3>
+    return `<button type="button" class="boton-grande" data-abrir-cierre>Completar orden</button>
+    <form data-cierre novalidate class="tarjeta-interna oculto">
+      <h3>Completar la orden</h3>
       <label for="c-base">Valor total del servicio</label>
       <input id="c-base" name="monto_base" inputmode="numeric" value="${o.monto_estimado ?? ''}" placeholder="$">
       <p class="ayuda">Edítalo si el total es distinto${o.monto_estimado ? ` al estimado (${esc(pesos(o.monto_estimado))})` : ''}.</p>
@@ -57,8 +58,8 @@ export function htmlTrabajo(r) {
       <div data-motivo class="oculto"><label for="c-motivo">Por qué no pagó</label>
         <select id="c-motivo" name="motivo_no_pago"><option value="">Elige…</option>${MOTIVOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
       <div class="total-final">TOTAL FINAL: <b data-total>$0</b></div>
-      ${r.soy_el_tecnico ? '<p class="ayuda">Al cerrar se guarda la ubicación del celular para el mapa. Si no das permiso, la orden se cierra igual.</p>' : ''}
-      <button class="primario" type="submit">Cerrar orden</button>
+      ${r.soy_el_tecnico ? '<p class="ayuda">Al completar se guarda la ubicación del celular para el mapa. Si no das permiso, se completa igual.</p>' : ''}
+      <button class="primario" type="submit">Guardar y completar</button>
       <div class="error" role="alert" data-msg-cierre></div>
     </form>`;
   }
@@ -68,7 +69,8 @@ export function htmlTrabajo(r) {
 // Conecta las fotos y el formulario de cierre. alTerminar(aviso) recarga el detalle.
 export function conectarTrabajo(box, r, alTerminar) {
   const o = r.orden;
-  const etapa = ['en_sitio', 'en_progreso', 'completada', 'cerrada'].includes(o.estado) ? 'despues' : 'antes';
+  // Las fotos del formulario de completar son del trabajo terminado; las de antes, de cómo estaba.
+  const etapa = r.puede_cerrar_trabajo ? 'despues' : 'antes';
   for (const input of box.querySelectorAll('input[data-fotos]')) {
     input.addEventListener('change', async () => {
       const archivos = [...(input.files || [])];
@@ -105,6 +107,12 @@ export function conectarTrabajo(box, r, alTerminar) {
   }
 
   const f = box.querySelector('form[data-cierre]');
+  const abrir = box.querySelector('[data-abrir-cierre]');
+  if (abrir && f) abrir.addEventListener('click', () => {
+    abrir.classList.add('oculto');
+    f.classList.remove('oculto');
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   if (!f) return;
   const items = [];
   const pintarItems = () => {
@@ -170,12 +178,12 @@ export function conectarTrabajo(box, r, alTerminar) {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo cerrar la orden.');
-      await alTerminar(`Orden cerrada. Total final: ${pesos(data.monto_final)}.${!r.soy_el_tecnico ? '' : data.ubicacion_guardada ? ' Se guardó la ubicación.' : ' No se guardó la ubicación (el celular no la dio).'}`);
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo completar la orden.');
+      await alTerminar(`Orden completada. Total final: ${pesos(data.monto_final)}.${!r.soy_el_tecnico ? '' : data.ubicacion_guardada ? ' Se guardó la ubicación.' : ' No se guardó la ubicación (el celular no la dio).'}`);
     } catch (err) {
       mostrarError(msg, err);
       boton.disabled = false;
-      boton.textContent = 'Cerrar orden';
+      boton.textContent = 'Guardar y completar';
     }
   });
 }

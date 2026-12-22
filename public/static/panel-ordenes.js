@@ -11,19 +11,17 @@ let dueno = null; // { telefono } del dueño de la patente encontrada en la orde
 // ---------- Bandeja ----------
 async function cargarResumen() {
   const r = await api('GET', '/api/v1/ordenes/resumen');
-  const c = r.conteo;
   const a = r.asignacion;
   $('#aviso-regla').textContent = a.modo === 'automatica'
     ? 'Tienes 1 técnico activo: cada orden nueva se le asigna sola.'
     : a.modo === 'manual'
       ? `Tienes ${a.tecnicos_activos} técnicos activos: las órdenes nuevas quedan sin asignar hasta que elijas a uno.`
       : 'No tienes técnicos activos: las órdenes nuevas quedan sin asignar.';
+  const g = r.grupos;
   const chips = [
-    ['sin_asignar', `Sin asignar (${c.recibida})`],
-    ['asignada', `Pendientes (${c.asignada})`],
-    ['en_camino', `En camino (${c.en_camino})`],
-    ['en_sitio', `En el lugar (${c.en_sitio})`],
-    ['en_progreso', `En progreso (${c.en_progreso})`],
+    ['sin_asignar', `Sin asignar (${g.sin_asignar})`],
+    ['asignada', `Asignadas (${g.asignadas})`],
+    ['cerrada', `Completadas (${g.completadas})`],
   ];
   const actual = $('#f-estado').value;
   $('#chips').innerHTML = chips

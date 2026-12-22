@@ -6,8 +6,8 @@ import { NOMBRE_ESTADO, fechaProgramada } from './ordenes-comun.js';
 import { COMUNAS_RM, buscarComuna } from './comunas-rm.js';
 
 const COLOR = {
-  recibida: '#dc3545', asignada: '#0d6efd', en_camino: '#0d6efd', en_sitio: '#fd7e14',
-  en_progreso: '#6f42c1', completada: '#28a745', cerrada: '#198754', cancelada: '#6c757d',
+  recibida: '#ff3b30', asignada: '#007aff', en_camino: '#007aff', en_sitio: '#007aff',
+  en_progreso: '#007aff', completada: '#34c759', cerrada: '#34c759', cancelada: '#8e8e93',
 };
 const CENTRO = [-33.4489, -70.6693];
 

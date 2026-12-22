@@ -129,14 +129,12 @@ assert.equal(r.data.eventos.length, 2);
 ok('eventos propios: crear, editar y borrar; la técnica ve los suyos y los del equipo; otros negocios no tocan nada');
 
 // 4. GPS al cerrar la orden: lo guarda el técnico; si no hay o está fuera de Chile, se cierra igual.
-for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o1}/estado`, { estado: e });
 r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { monto_base: 30000, notas: 'Listo', pagado: true, metodo_pago: 'efectivo', ubicacion: { lat: -33.5110123, lng: -70.7600456 } });
 assert.equal(r.status, 200, JSON.stringify(r.data));
 assert.equal(r.data.ubicacion_guardada, true);
 r = await A.pedir('GET', `/api/v1/ordenes/${o1}`);
 assert.equal(r.data.orden.lat, -33.511012); assert.equal(r.data.orden.lng, -70.760046); assert.equal(r.data.orden.ubicacion_origen, 'cierre');
 r = await A.pedir('POST', `/api/v1/ordenes/${o3}/asignar`, { tecnico_id: ana.id });
-for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: e });
 r = await T.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, { monto_base: 10000, notas: 'Listo', pagado: true, metodo_pago: 'efectivo', ubicacion: { lat: 48.85, lng: 2.35 } });
 assert.equal(r.status, 200); assert.equal(r.data.ubicacion_guardada, false, 'fuera de Chile no se guarda');
 r = await A.pedir('GET', `/api/v1/ordenes/${o3}`);

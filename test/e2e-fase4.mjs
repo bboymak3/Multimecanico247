@@ -63,10 +63,6 @@ const ana = r.data.usuarios.find((u) => u.nombre === 'Ana Técnica');
 async function ordenEnProgreso(monto = 50000, patente = 'CI' + Math.floor(1000 + Math.random() * 8999)) {
   const x = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Cierre', telefono: telAzar(71000000) }, vehiculo: { patente }, problema: 'Cambio de embrague', monto_estimado: monto, tecnico_id: ana.id });
   assert.equal(x.status, 201, JSON.stringify(x.data));
-  for (const e of ['en_camino', 'en_sitio', 'en_progreso']) {
-    const y = await T.pedir('POST', `/api/v1/ordenes/${x.data.orden.id}/estado`, { estado: e });
-    assert.equal(y.status, 200, JSON.stringify(y.data));
-  }
   return x.data.orden.id;
 }
 const subir = (c, id, etapa, blob = jpeg(), nombre = 'f.jpg') => c.pedir('POST', `/api/v1/ordenes/${id}/fotos`, null, { forma: forma({ etapa }, [['foto', blob, nombre]]) });
@@ -126,17 +122,17 @@ r = await A.pedir('GET', `/api/v1/ordenes/${o2}`);
 assert.equal(r.data.orden.estado_pago, 'pendiente'); assert.equal(r.data.orden.monto_cobrado, 0); assert.equal(r.data.orden.pago_detalle, 'Pago pendiente por transferencia');
 ok('si el cliente no pagó, queda pendiente con el motivo');
 
-// 5. Fotos opcionales y cierre desde "en el lugar" por el dueño.
-const x = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Cierre', telefono: telAzar(71000000) }, problema: 'Revisión', tecnico_id: ana.id });
+// 5. Fotos opcionales; una orden sin técnico no se completa y el dueño puede completarla por el técnico.
+const x = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Cierre', telefono: telAzar(71000000) }, problema: 'Revisión' });
 const o3 = x.data.orden.id;
-r = await T.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, cierre());
-assert.equal(r.status, 409, 'no se cierra una orden que ni siquiera está en camino');
-for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: e });
+r = await A.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, cierre());
+assert.equal(r.status, 409, 'sin técnico asignado no se completa');
+await A.pedir('POST', `/api/v1/ordenes/${o3}/asignar`, { tecnico_id: ana.id });
 r = await A.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, cierre({ monto_base: 25000 }));
 assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await subir(A, o1, 'despues');
 assert.equal(r.status, 409, 'cerrada');
-ok('las fotos son opcionales y el dueño puede cerrar desde el lugar');
+ok('las fotos son opcionales; sin técnico no se completa y el dueño puede completarla');
 
 // 6. El técnico no cierra ni sube fotos a órdenes ajenas.
 const otra = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Sin técnico', telefono: telAzar(72000000) }, problema: 'Revisión' });

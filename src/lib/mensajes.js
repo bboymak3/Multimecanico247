@@ -1,3 +1,6 @@
+// Estados en los que la orden tiene técnico y aún no se completa (incluye los estados antiguos).
+const ASIGNADAS = ['asignada', 'en_camino', 'en_sitio', 'en_progreso'];
+
 // Mensajes de WhatsApp ya escritos. Nada se envía solo: cada mensaje es un link wa.me
 // que abre WhatsApp con el texto listo, y la persona solo toca Enviar.
 const CLP = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
@@ -42,7 +45,7 @@ export function mensajesOrden(o, { negocio, origen, personal, usuarioId }) {
     alCliente('recibida', 'Orden recibida',
       `${saludo(o)}, somos ${negocio.nombre}. Recibimos tu orden N° ${o.numero} para tu ${vehiculo(o)}.${verAqui}`);
   }
-  if (o.tecnico_id && ['asignada', 'en_camino'].includes(o.estado)) {
+  if (o.tecnico_id && ASIGNADAS.includes(o.estado)) {
     const quien = primerNombre(o.tecnico_nombre) ? `${primerNombre(o.tecnico_nombre)}, de ${negocio.nombre},` : `El técnico de ${negocio.nombre}`;
     alCliente('en_camino', 'Técnico en camino',
       `${saludo(o)}, ${quien} va en camino${lugar ? ` a ${lugar}` : ''} para atender tu ${vehiculo(o)}.${verAqui}`);
@@ -57,7 +60,7 @@ export function mensajesOrden(o, { negocio, origen, personal, usuarioId }) {
     lista.push(recordatorioPago(o, negocio));
   }
   // Al técnico asignado, si no es quien mira la orden.
-  if (personal && o.tecnico_id && o.tecnico_id !== usuarioId && o.tecnico_telefono && ['asignada', 'en_camino', 'en_sitio', 'en_progreso'].includes(o.estado)) {
+  if (personal && o.tecnico_id && o.tecnico_id !== usuarioId && o.tecnico_telefono && ASIGNADAS.includes(o.estado)) {
     const lineas = [
       `Hola ${primerNombre(o.tecnico_nombre)}, tienes una orden nueva en ${negocio.nombre}: N° ${o.numero}.`,
       o.patente ? `Patente: ${o.patente}` : null,

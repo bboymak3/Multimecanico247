@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>Panel del negocio · multimecanico247</title>
 <link rel="stylesheet" href="/static/vendor/leaflet.css">
@@ -31,16 +34,7 @@
       <div class="fila filtros">
         <div><label for="f-estado">Mostrar</label>
           <select id="f-estado">
-            <option value="abiertas">Abiertas</option>
-            <option value="sin_asignar">Sin asignar</option>
-            <option value="asignada">Pendientes de visita</option>
-            <option value="en_camino">En camino</option>
-            <option value="en_sitio">En el lugar</option>
-            <option value="en_progreso">En progreso</option>
-                        <option value="cerrada">Cerradas</option>
-            <option value="cancelada">Canceladas</option>
-            <option value="todas">Todas</option>
-          </select></div>
+            <option value="abiertas">Abiertas</option><option value="sin_asignar">Sin asignar</option><option value="asignada">Asignadas</option><option value="cerrada">Completadas</option><option value="cancelada">Canceladas</option><option value="todas">Todas</option></select></div>
         <div><label for="f-tecnico">Técnico</label><select id="f-tecnico"><option value="">Todos los técnicos</option></select></div>
         <div><label for="f-q">Buscar</label><input id="f-q" placeholder="Patente, N°, cliente o celular" maxlength="60"></div>
       </div>
@@ -101,7 +95,7 @@
       <div class="fila-4 filtros">
         <div><label for="ag-tecnico">Técnico</label><select id="ag-tecnico"><option value="">Todos los técnicos</option></select></div>
         <div><label for="ag-tipo">Tipo de servicio</label><select id="ag-tipo"><option value="">Todos</option><option value="taller">Taller</option><option value="domicilio">Domicilio</option><option value="inspeccion">Inspección</option><option value="urgencia">Urgencia</option><option value="otro">Otro</option></select></div>
-        <div><label for="ag-estado">Estado</label><select id="ag-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="recibida">Sin asignar</option><option value="asignada">Pendientes de visita</option><option value="en_camino">En camino</option><option value="en_sitio">En el lugar</option><option value="en_progreso">En progreso</option><option value="cerrada">Cerradas</option><option value="cancelada">Canceladas</option></select></div>
+        <div><label for="ag-estado">Estado</label><select id="ag-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="sin_asignar">Sin asignar</option><option value="asignada">Asignadas</option><option value="cerrada">Completadas</option><option value="cancelada">Canceladas</option></select></div>
       </div>
       <div id="ag-leyenda"></div>
       <div id="ag-cal"></div>
@@ -130,7 +124,7 @@
       <h2>Mapa de órdenes</h2>
       <div class="fila-4 filtros">
         <div><label for="mp-comuna">Comuna</label><select id="mp-comuna"><option value="">Todas las comunas</option></select></div>
-        <div><label for="mp-estado">Estado</label><select id="mp-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="recibida">Sin asignar</option><option value="asignada">Pendientes de visita</option><option value="en_camino">En camino</option><option value="en_sitio">En el lugar</option><option value="en_progreso">En progreso</option><option value="cerrada">Cerradas</option></select></div>
+        <div><label for="mp-estado">Estado</label><select id="mp-estado"><option value="">Todas menos canceladas</option><option value="abiertas">Abiertas</option><option value="sin_asignar">Sin asignar</option><option value="asignada">Asignadas</option><option value="cerrada">Completadas</option><option value="cancelada">Canceladas</option></select></div>
         <div><label for="mp-desde">Desde</label><input id="mp-desde" type="date"></div>
         <div><label for="mp-hasta">Hasta</label><input id="mp-hasta" type="date"></div>
       </div>

@@ -1,29 +1,29 @@
 // Utilidades compartidas por el panel y la app de técnicos para mostrar órdenes.
 import { esc } from './comun.js';
 
+// Solo se usan Sin asignar, Asignada, Completada y Cancelada. Los estados antiguos se muestran como su equivalente.
 export const NOMBRE_ESTADO = {
   recibida: 'Sin asignar',
-  asignada: 'Pendiente de visita',
-  en_camino: 'En camino',
-  en_sitio: 'En el lugar',
-  en_progreso: 'En progreso',
+  asignada: 'Asignada',
+  en_camino: 'Asignada',
+  en_sitio: 'Asignada',
+  en_progreso: 'Asignada',
   completada: 'Completada',
-  cerrada: 'Cerrada',
+  cerrada: 'Completada',
   cancelada: 'Cancelada',
 };
 
 export const COLOR_ESTADO = {
-  recibida: 'roja', asignada: 'azul', en_camino: 'azul', en_sitio: 'azul', en_progreso: 'amarilla',
-  completada: 'verde', cerrada: '', cancelada: '',
+  recibida: 'roja', asignada: 'azul', en_camino: 'azul', en_sitio: 'azul', en_progreso: 'azul',
+  completada: 'verde', cerrada: 'verde', cancelada: '',
 };
 
-// Texto del botón que lleva a cada estado.
+// En el historial se conservan los nombres de los estados antiguos.
+const NOMBRE_HISTORIAL = { ...NOMBRE_ESTADO, en_camino: 'En camino', en_sitio: 'En el lugar', en_progreso: 'En progreso' };
+
+// Texto del botón que lleva a cada estado. El único cambio manual que queda es cancelar.
 export function textoAccion(hacia) {
-  if (hacia === 'asignada') return 'Volver a pendiente';
-  return {
-    en_camino: 'Voy en camino', en_sitio: 'Llegué al lugar', en_progreso: 'Empezar el trabajo',
-    cancelada: 'Cancelar la orden',
-  }[hacia] || NOMBRE_ESTADO[hacia];
+  return hacia === 'cancelada' ? 'Cancelar la orden' : NOMBRE_ESTADO[hacia];
 }
 
 export function etiquetaEstado(estado) {
@@ -63,7 +63,7 @@ export function linkMapa(direccion, comuna, o = {}) {
 // Historial de la orden en texto simple.
 export function textoEvento(e) {
   if (e.tipo === 'creada') return 'Orden creada';
-  if (e.tipo === 'estado') return `${NOMBRE_ESTADO[e.de_estado]} → ${NOMBRE_ESTADO[e.a_estado]}${e.detalle ? ': ' + e.detalle : ''}`;
+  if (e.tipo === 'estado') return `${NOMBRE_HISTORIAL[e.de_estado]} → ${NOMBRE_HISTORIAL[e.a_estado]}${e.detalle ? ': ' + e.detalle : ''}`;
   return e.detalle || e.tipo;
 }
 

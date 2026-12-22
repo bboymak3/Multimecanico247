@@ -18,7 +18,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Orden nueva: la patente identifica al cliente; si ya existe, se completan el vehículo y su dueño. Con el celular de otra persona, el vehículo pasa al nuevo dueño. Los clientes no se duplican (celular único por negocio) y la patente se normaliza y es única por negocio.
 - Numeración correlativa por negocio, reservada de forma atómica (`gp_contadores`, `UNIQUE(negocio_id, numero)`).
 - Regla de asignación aplicada al crear: 1 técnico activo → se asigna solo; 2 o más → queda en "Sin asignar" para elegir a mano.
-- Estados con reglas en el servidor: Sin asignar → Pendiente de visita → En camino → En el lugar → En progreso → Completada → Cerrada, más Cancelada (con motivo). El técnico solo avanza sus propias órdenes hasta Completada; cerrar y cancelar es del dueño u operador.
+- Estados simples: Sin asignar → Asignada → Completada, más Cancelada (con motivo). El técnico ve sus órdenes asignadas y tiene un solo botón, "Completar orden", que pide el monto final y las fotos. Las órdenes viejas en estados anteriores (en camino, en el lugar, en progreso) se muestran como Asignada y se pueden completar; sus datos no se cambian.
 - Historial de cada orden en `gp_orden_eventos`: creación, asignaciones, cambios de estado, ediciones y notas.
 - App de técnicos (`/n/<slug>/tecnicos/`): sus órdenes, el detalle, llamar, WhatsApp, cómo llegar, cambiar estado y agregar notas.
 
@@ -63,7 +63,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - **Al cliente:** orden recibida, técnico en camino y trabajo terminado con el total, cada uno con el link de seguimiento de la orden. Las órdenes creadas desde el panel reciben su link la primera vez que se abren.
 - **Al técnico:** aviso de orden nueva con patente, vehículo, dirección, comuna, problema y el link a su app.
 - **Recordatorio de pago:** en las órdenes terminadas sin pagar, y en la lista **Por cobrar a los clientes** de Finanzas.
-- El técnico ve en su app los mensajes al cliente de sus órdenes (en camino y terminado). Sin migración: usa el link de seguimiento de la fase 3.
+- El técnico ve en su app los mensajes al cliente de sus órdenes (aviso de que va en camino y trabajo terminado). Sin migración: usa el link de seguimiento de la fase 3.
 
 ## Vista general del administrador
 
@@ -142,3 +142,7 @@ npx wrangler deploy
 ```
 
 También se puede conectar este repositorio en Cloudflare (Workers & Pages → Create → Import a repository) con el comando de despliegue `npx wrangler deploy`. El Worker se llama `multimecanico247`.
+
+## Diseño
+
+- Estilo inspirado en iOS para el administrador general, el panel del dueño y la app de técnicos: fondo gris claro, tarjetas blancas redondeadas, botones grandes, pestañas tipo control segmentado y barra superior translúcida. Todo en `public/static/app.css`, sin fuentes ni scripts externos (respeta la CSP).

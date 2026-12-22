@@ -99,7 +99,6 @@ assert.deepEqual(r.data.mensajes.map((x) => x.clave), ['en_camino']);
 ok('la técnica ve "técnico en camino" para su orden, sin el aviso a sí misma ni los del dueño');
 
 // 4. Terminada sin pago: total final y recordatorio de pago; aparece en Por cobrar.
-for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o1}/estado`, { estado: e });
 r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { monto_base: 40000, items: [{ concepto: 'Pastillas', monto: 25000 }], notas: 'Listo', pagado: false, motivo_no_pago: 'sin_efectivo' });
 assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await A.pedir('GET', `/api/v1/ordenes/${o1}`);
@@ -118,7 +117,6 @@ ok('terminada sin pago: "trabajo terminado" con el total y recordatorio de pago,
 // 5. Orden pagada: sin recordatorio; orden cancelada: sin mensajes; otro negocio no ve nada.
 r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Pedro Soto', telefono: telAzar(71000000) }, vehiculo: { patente: 'XY-ZZ 99' }, problema: 'Batería', tecnico_id: ana.id });
 const o2 = r.data.orden.id;
-for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o2}/estado`, { estado: e });
 r = await T.pedir('POST', `/api/v1/ordenes/${o2}/cierre`, { monto_base: 30000, items: [], notas: 'Listo', pagado: true, metodo_pago: 'efectivo' });
 assert.equal(r.status, 200);
 r = await A.pedir('GET', `/api/v1/ordenes/${o2}`);

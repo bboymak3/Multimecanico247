@@ -1,6 +1,6 @@
 // App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
 import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
+import { etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 import { crearCalendario, TIPOS } from './agenda-comun.js';
 
@@ -43,10 +43,9 @@ async function abrir(id, aviso = '') {
   const mapa = linkMapa(o.direccion, o.comuna, o);
   const box = $('#detalle');
   box.innerHTML = `
-    <div class="cabecera"><h2>Orden #${o.numero}</h2><button type="button" class="chico" id="volver">Volver</button></div>
+    <div class="cabecera"><h2>Orden #${o.numero}</h2><button type="button" class="chico" id="volver">‹ Mis órdenes</button></div>
     <p>${etiquetaEstado(o.estado)}</p>
     <p class="exito">${esc(aviso)}</p>
-    ${r.siguientes.length ? `<div class="acciones">${r.siguientes.map((s) => `<button type="button" class="principal" data-estado="${s}">${esc(textoAccion(s))}</button>`).join('')}</div>` : ''}
     <div id="msg" class="error" role="alert"></div>
     <dl class="datos">
       <dt>Cliente</dt><dd>${esc(o.cliente_nombre)}</dd>
@@ -58,15 +57,15 @@ async function abrir(id, aviso = '') {
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
-    ${resumenCierre(o, r.items)}
-    ${htmlMensajes(r.mensajes)}
-    ${htmlTrabajo(r)}
-    ${galeria(r.fotos)}
-    <div class="acciones">
+    <div class="acciones contacto">
       <a href="tel:${esc(o.cliente_telefono)}">Llamar al cliente</a>
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp</a>
       ${mapa ? `<a href="${mapa}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
     </div>
+    ${resumenCierre(o, r.items)}
+    ${htmlMensajes(r.mensajes)}
+    ${htmlTrabajo(r)}
+    ${galeria(r.fotos)}
     <h3>Historial</h3>
     <ul class="historial">${r.eventos.map((e) => `<li>${esc(textoEvento(e))}<span class="cuando">${esc(fecha(e.creado_en))}${e.usuario_nombre ? ' · ' + esc(e.usuario_nombre) : ''}</span></li>`).join('')}</ul>
     <form id="nota" class="link-copia" novalidate>
@@ -83,15 +82,6 @@ async function abrir(id, aviso = '') {
     await cargar();
   });
   conectarTrabajo(box, r, (aviso) => abrir(o.id, aviso));
-  for (const b of box.querySelectorAll('button[data-estado]')) {
-    b.addEventListener('click', async () => {
-      b.disabled = true;
-      try {
-        await api('POST', `/api/v1/ordenes/${o.id}/estado`, { estado: b.dataset.estado });
-        await abrir(o.id, `Quedó en: ${NOMBRE_ESTADO[b.dataset.estado]}.`);
-      } catch (err) { mostrarError($('#msg'), err); b.disabled = false; }
-    });
-  }
   $('#nota').addEventListener('submit', async (e) => {
     e.preventDefault();
     const texto = e.target.elements.texto.value.trim();

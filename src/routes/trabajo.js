@@ -3,7 +3,7 @@ import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { tokenAleatorio } from '../lib/crypto.js';
 import { exigirSesion } from '../lib/auth.js';
-import { ordenVisible, esPersonal, puedeSubirFotos, evento } from './ordenes.js';
+import { ordenVisible, esPersonal, puedeSubirFotos, evento, PUEDE_COMPLETAR } from './ordenes.js';
 import { tipoReal } from './express.js';
 import { coordenadas } from '../lib/servicio.js';
 
@@ -66,7 +66,6 @@ export async function subirFoto(request, env, id) {
 
 // Cierre de la orden, como en globalprov2: valor base, ítems adicionales (nombre y precio), fotos,
 // notas obligatorias y si el cliente pagó. El total final es la suma y queda como monto final, sin aprobación.
-const ESTADOS_CIERRE = ['en_sitio', 'en_progreso', 'completada'];
 const METODOS_CIERRE = {
   efectivo: ['efectivo', null], transferencia: ['transferencia', null], tarjeta: ['tarjeta', null],
   mercado_pago: ['otro', 'Mercado Pago'], cheque: ['otro', 'Cheque'],
@@ -80,7 +79,8 @@ export async function cerrarTrabajo(request, env, id) {
   const s = await sesionDeNegocio(env, request);
   const o = await ordenVisible(env, s, id);
   if (!esPersonal(s) && o.tecnico_id !== s.usuario.id) throw new HttpError(404, 'Orden no encontrada.');
-  if (!ESTADOS_CIERRE.includes(o.estado)) throw new HttpError(409, 'Esta orden no se puede cerrar en su estado actual.');
+  if (!PUEDE_COMPLETAR.includes(o.estado)) throw new HttpError(409, 'Esta orden no se puede completar en su estado actual.');
+  if (!o.tecnico_id) throw new HttpError(409, 'Asigna un técnico antes de completar la orden.');
   if (o.liquidacion_id) throw new HttpError(409, 'Esta orden ya se liquidó al técnico.');
   const d = await leerJson(request);
   const notas = validar.texto(d.notas, 'las notas de cierre', { min: 3, max: 2000 });
@@ -109,7 +109,7 @@ export async function cerrarTrabajo(request, env, id) {
   const ahora = ahoraIso();
   const nid = s.negocio.id;
   const pagoTexto = d.pagado ? `Pagado (${detallePago || metodo})` : `No pagó: ${detallePago}`;
-  const detalle = `Orden cerrada. Total $${total.toLocaleString('es-CL')}${items.length ? ` (${items.length} ítems adicionales)` : ''}. ${pagoTexto}. Notas: ${notas}`;
+  const detalle = `Orden completada. Total $${total.toLocaleString('es-CL')}${items.length ? ` (${items.length} ítems adicionales)` : ''}. ${pagoTexto}. Notas: ${notas}`;
   const lote = [
     env.DB.prepare(
       `UPDATE gp_ordenes SET estado = 'cerrada', cierre_notas = ?, estado_pago = ?, metodo_pago = ?, pago_detalle = ?,

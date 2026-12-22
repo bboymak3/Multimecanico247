@@ -64,7 +64,6 @@ assert.equal(ana.comision_porcentaje, 40, 'comisión por defecto 40 %');
 async function ordenCerrada(base, { pagado = true, items = [] } = {}) {
   const x = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente F5', telefono: telAzar(71000000) }, problema: 'Servicio', monto_estimado: base, tecnico_id: ana.id });
   const id = x.data.orden.id;
-  for (const e of ['en_camino', 'en_sitio', 'en_progreso']) await T.pedir('POST', `/api/v1/ordenes/${id}/estado`, { estado: e });
   const y = await T.pedir('POST', `/api/v1/ordenes/${id}/cierre`, { monto_base: base, items, notas: 'Listo', pagado, metodo_pago: pagado ? 'transferencia' : undefined, motivo_no_pago: pagado ? undefined : 'sin_efectivo' });
   assert.equal(y.status, 200, JSON.stringify(y.data));
   return id;
@@ -182,7 +181,6 @@ assert.equal(duenoB.trabaja_solo, true); assert.equal(duenoB.comision_efectiva, 
 r = await B.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Solo', telefono: telAzar(72000000) }, problema: 'Servicio', monto_estimado: 50000 });
 const oSolo = r.data.orden.id;
 assert.equal(r.data.orden.tecnico_nombre, duenoB.nombre, 'se asigna sola al dueño');
-for (const e of ['en_camino', 'en_sitio']) await B.pedir('POST', `/api/v1/ordenes/${oSolo}/estado`, { estado: e });
 r = await B.pedir('POST', `/api/v1/ordenes/${oSolo}/cierre`, { monto_base: 50000, items: [], notas: 'Listo', pagado: true, metodo_pago: 'efectivo' });
 assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await B.pedir('GET', '/api/v1/finanzas/por-liquidar');

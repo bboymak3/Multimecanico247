@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>Administrador general · multimecanico247</title>
 <link rel="stylesheet" href="/static/vendor/leaflet.css">
@@ -42,17 +45,7 @@
       <div><label for="a-negocio">Negocio</label><select id="a-negocio"><option value="">Todos los negocios</option></select></div>
       <div><label for="a-tecnico">Técnico</label><select id="a-tecnico"><option value="">Todos los técnicos</option></select></div>
       <div><label for="a-estado">Mostrar</label>
-        <select id="a-estado">
-          <option value="todas">Todas</option>
-          <option value="abiertas">Abiertas</option>
-          <option value="recibida">Sin asignar</option>
-          <option value="asignada">Pendientes de visita</option>
-          <option value="en_camino">En camino</option>
-          <option value="en_sitio">En el lugar</option>
-          <option value="en_progreso">En progreso</option>
-                    <option value="cerrada">Cerradas</option>
-          <option value="cancelada">Canceladas</option>
-        </select></div>
+        <select id="a-estado"><option value="todas">Todas</option><option value="abiertas">Abiertas</option><option value="sin_asignar">Sin asignar</option><option value="asignada">Asignadas</option><option value="cerrada">Completadas</option><option value="cancelada">Canceladas</option></select></div>
       <div><label for="a-q">Buscar</label><input id="a-q" placeholder="Patente, N°, cliente o celular" maxlength="60"></div>
     </div>
     <p id="a-conteo" class="ayuda"></p>

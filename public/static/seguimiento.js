@@ -5,11 +5,10 @@ import { NOMBRE_ESTADO, fechaProgramada } from './ordenes-comun.js';
 const PASOS = [
   ['recibida', 'Recibimos tu pedido'],
   ['asignada', 'Técnico asignado'],
-  ['en_camino', 'Técnico en camino'],
-  ['en_sitio', 'Técnico en el lugar'],
-  ['en_progreso', 'Trabajo en progreso'],
   ['completada', 'Trabajo terminado'],
 ];
+// Los estados antiguos se muestran como su paso equivalente.
+const PASO = { recibida: 'recibida', asignada: 'asignada', en_camino: 'asignada', en_sitio: 'asignada', en_progreso: 'asignada', completada: 'completada', cerrada: 'completada' };
 
 (async () => {
   const [, , slug, , token] = location.pathname.split('/');
@@ -20,13 +19,13 @@ const PASOS = [
     $('#titulo').textContent = r.negocio.nombre;
     document.title = `Pedido N° ${o.numero} · ${r.negocio.nombre}`;
     document.documentElement.style.setProperty('--primario', r.negocio.color_primario || '#a80000');
-    const estado = o.estado === 'cerrada' ? 'completada' : o.estado;
+    const estado = PASO[o.estado] || o.estado;
     const indice = PASOS.findIndex(([e]) => e === estado);
     const wa = r.negocio.whatsapp ? 'https://wa.me/' + r.negocio.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(`Hola, consulto por mi pedido N° ${o.numero}.`) : null;
     caja.innerHTML = `
       <h2>Pedido N° ${o.numero}</h2>
       <dl class="datos">
-        <dt>Estado</dt><dd><b>${esc(o.estado === 'cancelada' ? 'Cancelado' : NOMBRE_ESTADO[o.estado] === 'Sin asignar' ? 'Recibido' : NOMBRE_ESTADO[o.estado])}</b></dd>
+        <dt>Estado</dt><dd><b>${esc(o.estado === 'cancelada' ? 'Cancelado' : o.estado === 'recibida' ? 'Recibido' : NOMBRE_ESTADO[o.estado])}</b></dd>
         ${o.patente ? `<dt>Vehículo</dt><dd>${esc(o.patente)}</dd>` : ''}
         ${o.fecha_programada ? `<dt>Fecha</dt><dd>${esc(fechaProgramada(o.fecha_programada))}</dd>` : ''}
         ${o.tecnico ? `<dt>Técnico</dt><dd>${esc(o.tecnico)}</dd>` : ''}

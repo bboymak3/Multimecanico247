@@ -3,7 +3,7 @@ import { json, leerJson, HttpError, ahoraIso, ipDe } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion, auditar } from '../lib/auth.js';
 import { terminos, filtroOrdenes, filtroClientes } from '../lib/busqueda.js';
-import { ESTADOS, ABIERTAS } from './ordenes.js';
+import { condicionEstado } from './ordenes.js';
 
 export async function listarNegocios(request, env) {
   await exigirSesion(env, request, ['superadmin']);
@@ -57,8 +57,8 @@ export async function listarOrdenes(request, env) {
   const args = [];
   if (negocioId) where.push('o.negocio_id = ?'), args.push(negocioId);
   if (tecnicoId) where.push('o.tecnico_id = ?'), args.push(tecnicoId);
-  if (estado === 'abiertas') where.push(`o.estado IN (${ABIERTAS.map(() => '?').join(',')})`), args.push(...ABIERTAS);
-  else if (estado !== 'todas') where.push('o.estado = ?'), args.push(validar.enumeracion(estado, ESTADOS, 'el estado'));
+  const ce = condicionEstado(estado);
+  if (ce) where.push(ce.sql), args.push(...ce.args);
   const t = terminos(p.get('q'));
   if (t.q) {
     const f = filtroOrdenes(t);
