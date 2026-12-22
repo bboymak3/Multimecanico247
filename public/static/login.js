@@ -17,3 +17,18 @@ form.addEventListener('submit', async (e) => {
     boton.disabled = false;
   }
 });
+
+// Si vienes desde el link de un negocio, muestra a qué negocio entras.
+(async () => {
+  const next = new URLSearchParams(location.search).get('next') || '';
+  const m = next.match(/^\/n\/([a-z0-9-]{3,40})\/(tecnicos\/)?$/);
+  if (!m) return;
+  try {
+    const r = await api('GET', `/api/v1/p/${m[1]}`);
+    $('#titulo-login').textContent = `Entrar a ${r.negocio.nombre}`;
+    $('#para').textContent = m[2]
+      ? 'Entra con tu celular o email y tu contraseña para abrir la app de técnicos.'
+      : 'Entra con el celular o email y la contraseña que usaste al registrar el negocio.';
+    $('#para').classList.remove('oculto');
+  } catch { /* negocio no encontrado: se queda el título normal */ }
+})();
