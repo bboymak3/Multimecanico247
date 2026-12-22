@@ -1,6 +1,6 @@
 // Panel: bandeja de órdenes, orden nueva y detalle con estados, asignación, edición e historial.
 import { $, api, esc, fecha, mostrarError, datosFormulario } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 import { mostrarVista } from './panel.js';
 
@@ -217,6 +217,7 @@ export async function abrirOrden(id, aviso = '') {
         <div class="acciones"><button type="button" class="principal" data-monto="aprobar">Aprobar ${esc(pesos(o.monto_propuesto))}</button><button type="button" data-monto="rechazar">Rechazar</button></div>
       </div>` : ''}
     ${resumenCierre(o, r.items)}
+    ${htmlMensajes(r.mensajes)}
     ${galeria(r.fotos)}
     <div class="acciones">
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp al cliente</a>

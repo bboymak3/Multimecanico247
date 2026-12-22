@@ -1,6 +1,6 @@
 // App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
 import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 
 let filtro = 'abiertas';
@@ -57,6 +57,7 @@ async function abrir(id, aviso = '') {
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
     ${resumenCierre(o, r.items)}
+    ${htmlMensajes(r.mensajes)}
     ${htmlTrabajo(r)}
     ${galeria(r.fotos)}
     <div class="acciones">

@@ -4,6 +4,7 @@ import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
 import { reglaAsignacion } from './negocio.js';
 import { PERSONAL, datosCliente, datosVehiculo, clienteDelNegocio, obtenerOCrearCliente, obtenerOCrearVehiculo } from './clientes.js';
+import { asegurarSeguimiento, mensajesOrden } from '../lib/mensajes.js';
 
 export const ESTADOS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada', 'cerrada', 'cancelada'];
 const ABIERTAS = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'];
@@ -65,7 +66,7 @@ async function tecnicoUnico(env, negocioId) {
 }
 
 const SELECT_ORDEN = `
-  SELECT o.id, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
+  SELECT o.id, o.negocio_id, o.token_seguimiento, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
          o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
          (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
          o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_propuesto, o.propuesta_estado, o.monto_final,
@@ -73,7 +74,7 @@ const SELECT_ORDEN = `
          (SELECT lo.liquidacion_id FROM gp_liquidacion_ordenes lo WHERE lo.orden_id = o.id AND lo.activa = 1) AS liquidacion_id,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
-         u.nombre AS tecnico_nombre
+         u.nombre AS tecnico_nombre, u.telefono AS tecnico_telefono
     FROM gp_ordenes o
     JOIN gp_clientes c ON c.id = o.cliente_id
     LEFT JOIN gp_vehiculos v ON v.id = o.vehiculo_id
@@ -239,6 +240,8 @@ export async function ver(request, env, id) {
   const fotos = (await env.DB.prepare(
     'SELECT id, tipo, etapa, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
   ).bind(o.id, s.negocio.id).all()).results;
+  await asegurarSeguimiento(env, o);
+  const mensajes = mensajesOrden(o, { negocio: s.negocio, origen: new URL(request.url).origin, personal: esPersonal(s), usuarioId: s.usuario.id });
   let tecnicos = [];
   if (esPersonal(s)) {
     tecnicos = (await env.DB.prepare(
@@ -260,6 +263,7 @@ export async function ver(request, env, id) {
     puede_subir_fotos: puedeSubirFotos(s, o),
     puede_decidir_monto: esPersonal(s) && o.propuesta_estado === 'pendiente',
     es_personal: esPersonal(s),
+    mensajes,
     tecnicos,
   });
 }

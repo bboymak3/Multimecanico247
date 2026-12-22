@@ -26,6 +26,15 @@ async function cargarResumen() {
     : '<tr><td colspan="4" class="vacio">No hay órdenes terminadas este mes.</td></tr>';
 }
 
+async function cargarCobrar() {
+  const r = await api('GET', '/api/v1/finanzas/por-cobrar');
+  $('#fz-cobrar').innerHTML = r.ordenes.length
+    ? r.ordenes.map((o) => `<tr><td>#${o.numero}</td><td>${esc(o.cliente_nombre)}${o.patente ? `<div class="ayuda">${esc(o.patente)}</div>` : ''}</td>
+        <td>${esc(pesos(o.saldo))}</td>
+        <td>${o.recordatorio ? `<a class="boton-wa" href="${esc(o.recordatorio)}" target="_blank" rel="noopener">Recordar el pago</a>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="vacio">Ningún cliente tiene pagos pendientes.</td></tr>';
+}
+
 async function cargarLiquidar() {
   const r = await api('GET', '/api/v1/finanzas/por-liquidar');
   const box = $('#fz-liquidar');
@@ -125,7 +134,7 @@ async function cargarHistorial() {
 
 async function cargarTodo() {
   if (!$('#fz-mes').value) $('#fz-mes').value = hoy().slice(0, 7);
-  await Promise.all([cargarResumen(), cargarLiquidar(), cargarAdelantos(), cargarGastos(), cargarHistorial()]);
+  await Promise.all([cargarResumen(), cargarCobrar(), cargarLiquidar(), cargarAdelantos(), cargarGastos(), cargarHistorial()]);
 }
 
 $('#fz-mes').addEventListener('change', () => Promise.all([cargarResumen(), cargarGastos()]));

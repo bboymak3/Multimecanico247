@@ -57,6 +57,14 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - En la app de técnicos, **Mis ganancias**: lo que tiene por cobrar, sus adelantos y los pagos recibidos.
 - Migración 0005: comisión en `gp_usuarios`, repuestos y domicilio en `gp_ordenes`, y `gp_liquidaciones`, `gp_liquidacion_ordenes`, `gp_adelantos`, `gp_gastos`.
 
+## Fase 6: mensajes de WhatsApp ya escritos
+
+- En el detalle de cada orden hay botones verdes que abren WhatsApp (wa.me) con el mensaje escrito. Nada se envía solo: la persona lo revisa y toca Enviar desde su propio WhatsApp.
+- **Al cliente:** orden recibida, técnico en camino y trabajo terminado con el total, cada uno con el link de seguimiento de la orden. Las órdenes creadas desde el panel reciben su link la primera vez que se abren.
+- **Al técnico:** aviso de orden nueva con patente, vehículo, dirección, comuna, problema y el link a su app.
+- **Recordatorio de pago:** en las órdenes terminadas sin pagar, y en la lista **Por cobrar a los clientes** de Finanzas.
+- El técnico ve en su app los mensajes al cliente de sus órdenes (en camino y terminado). Sin migración: usa el link de seguimiento de la fase 3.
+
 ## Estructura
 
 ```
@@ -75,6 +83,7 @@ test/e2e-fase2.mjs           prueba de punta a punta de clientes, vehículos y �
 test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos y seguimiento
 test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y el cierre
 test/e2e-fase5.mjs           prueba de punta a punta de finanzas, liquidaciones, adelantos y gastos
+test/e2e-fase6.mjs           prueba de punta a punta de los mensajes de WhatsApp
 ```
 
 ## Desarrollo local
@@ -93,6 +102,7 @@ BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase2.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase3.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase4.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase5.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase6.mjs
 ```
 
 ## Despliegue

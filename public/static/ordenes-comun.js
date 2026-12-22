@@ -110,3 +110,16 @@ export function etiquetaOrigen(o) {
   if (o.origen !== 'express') return '';
   return ` <span class="etiqueta">Orden Express${o.n_fotos ? ' · ' + o.n_fotos + ' fotos' : ''}</span>`;
 }
+
+// Botones que abren WhatsApp con el mensaje ya escrito. Nada se envía solo.
+export function htmlMensajes(lista) {
+  if (!lista || !lista.length) return '';
+  const grupo = (para, titulo) => {
+    const m = lista.filter((x) => x.para === para);
+    return m.length ? `<p class="ayuda">${titulo}</p><div class="acciones">${m.map((x) =>
+      `<a class="boton-wa" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo)}</a>`).join('')}</div>` : '';
+  };
+  return `<section class="mensajes"><h3>Mensajes de WhatsApp</h3>
+    <p class="ayuda">Abre WhatsApp con el mensaje escrito. Lo revisas y tocas Enviar.</p>
+    ${grupo('cliente', 'Al cliente')}${grupo('tecnico', 'Al técnico')}</section>`;
+}

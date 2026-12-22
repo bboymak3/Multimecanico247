@@ -4,6 +4,7 @@
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { exigirSesion } from '../lib/auth.js';
+import { asegurarSeguimiento, recordatorioPago, saldoPendiente } from '../lib/mensajes.js';
 
 const CATEGORIAS_GASTO = ['combustible', 'repuestos', 'herramientas', 'arriendo', 'sueldos', 'servicios', 'publicidad', 'otros'];
 const METODOS_LIQ = ['efectivo', 'transferencia', 'otro'];
@@ -138,6 +139,28 @@ export async function resumen(request, env) {
     por_tecnico: [...porTecnico.values()].sort((a, b) => b.generado - a.generado),
     por_cobrar: { ordenes: deuda.n, total: deuda.total },
   });
+}
+
+// ---------- Por cobrar a los clientes ----------
+// Órdenes terminadas con pago pendiente, cada una con su recordatorio de WhatsApp ya escrito.
+export async function porCobrar(request, env) {
+  const s = await dueno(env, request);
+  const filas = (await env.DB.prepare(
+    `SELECT o.id, o.negocio_id, o.numero, o.token_seguimiento, o.estado_pago, o.monto_final, o.monto_cobrado, o.completada_en,
+            c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, v.patente, v.marca, v.modelo, v.anio
+       FROM gp_ordenes o JOIN gp_clientes c ON c.id = o.cliente_id LEFT JOIN gp_vehiculos v ON v.id = o.vehiculo_id
+      WHERE o.negocio_id = ? AND o.estado IN ('completada', 'cerrada') AND o.estado_pago IN ('pendiente', 'parcial')
+        AND COALESCE(o.monto_final, 0) > COALESCE(o.monto_cobrado, 0)
+      ORDER BY o.completada_en, o.id LIMIT 200`
+  ).bind(s.negocio.id).all()).results;
+  const origen = new URL(request.url).origin;
+  const ordenes = [];
+  for (const o of filas) {
+    await asegurarSeguimiento(env, o);
+    const m = recordatorioPago(o, s.negocio, `${origen}/n/${s.negocio.slug}/seguimiento/${o.token_seguimiento}/`);
+    ordenes.push({ id: o.id, numero: o.numero, cliente_nombre: o.cliente_nombre, patente: o.patente, completada_en: o.completada_en, saldo: saldoPendiente(o), recordatorio: m.link });
+  }
+  return json({ ok: true, ordenes, total: ordenes.reduce((a, o) => a + o.saldo, 0) });
 }
 
 // ---------- Liquidaciones ----------

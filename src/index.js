@@ -62,6 +62,7 @@ const RUTAS = [
 
   ['GET', '/api/v1/finanzas/resumen', finanzas.resumen],
   ['GET', '/api/v1/finanzas/por-liquidar', finanzas.porLiquidar],
+  ['GET', '/api/v1/finanzas/por-cobrar', finanzas.porCobrar],
   ['GET', '/api/v1/finanzas/liquidaciones', finanzas.listarLiquidaciones],
   ['POST', '/api/v1/finanzas/liquidaciones', finanzas.liquidar],
   ['GET', '/api/v1/finanzas/liquidaciones/:id', finanzas.verLiquidacion],
