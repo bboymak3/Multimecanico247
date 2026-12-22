@@ -111,10 +111,14 @@ r = await T.pedir('GET', '/api/v1/ordenes');
 assert.deepEqual(r.data.ordenes.map((o) => o.id), [o3], 'el técnico solo ve las suyas');
 r = await T.pedir('GET', `/api/v1/ordenes/${o3}`);
 assert.deepEqual(r.data.siguientes, ['en_camino', 'en_sitio']); assert.equal(r.data.puede_asignar, false);
-for (const e of ['en_camino', 'en_sitio', 'en_progreso', 'completada']) {
+for (const e of ['en_camino', 'en_sitio', 'en_progreso']) {
   r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: e });
   assert.equal(r.status, 200, `${e}: ${JSON.stringify(r.data)}`);
 }
+r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'completada' });
+assert.equal(r.status, 409, 'a completada se llega con el cierre del trabajo');
+r = await A.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, { notas: 'Batería nueva instalada', estado_pago: 'pagado', metodo_pago: 'efectivo', monto_cobrado: 60000 });
+assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'cerrada' });
 assert.equal(r.status, 409, 'el técnico no cierra');
 r = await T.pedir('POST', `/api/v1/ordenes/${o3}/notas`, { texto: 'Se cambió la batería' });

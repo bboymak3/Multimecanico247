@@ -1,6 +1,7 @@
 // Panel: bandeja de órdenes, orden nueva y detalle con estados, asignación, edición e historial.
 import { $, api, esc, fecha, mostrarError, datosFormulario } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre } from './ordenes-comun.js';
+import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 import { mostrarVista } from './panel.js';
 
 let tecnicos = [];
@@ -211,6 +212,11 @@ export async function abrirOrden(id, aviso = '') {
       <dt>Técnico</dt><dd>${esc(o.tecnico_nombre || 'Sin asignar')}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
+    ${r.puede_decidir_monto ? `
+      <div class="aviso-monto">El técnico propone un monto final de <b>${esc(pesos(o.monto_propuesto))}</b> (estimado ${esc(pesos(o.monto_estimado))}).
+        <div class="acciones"><button type="button" class="principal" data-monto="aprobar">Aprobar ${esc(pesos(o.monto_propuesto))}</button><button type="button" data-monto="rechazar">Rechazar</button></div>
+      </div>` : ''}
+    ${resumenCierre(o)}
     ${galeria(r.fotos)}
     <div class="acciones">
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp al cliente</a>
@@ -229,6 +235,7 @@ export async function abrirOrden(id, aviso = '') {
       <h3>Cambiar estado</h3>
       <div class="acciones">${r.siguientes.map((s) => `<button type="button" data-estado="${s}" class="${s === 'cancelada' ? '' : 'principal'}">${esc(textoAccion(o.estado, s))}</button>`).join('')}</div>` : ''}
     <div id="d-msg" class="error" role="alert"></div>
+    ${htmlTrabajo(r)}
     ${r.puede_editar ? `
       <details>
         <summary>Editar datos de la orden</summary>
@@ -259,6 +266,15 @@ export async function abrirOrden(id, aviso = '') {
   const msg = $('#d-msg');
   const trasCambio = async (texto) => { await recargar(); await abrirOrden(o.id, texto); };
   $('#d-cerrar').addEventListener('click', () => { box.classList.add('oculto'); });
+  conectarTrabajo(box, r, (texto) => trasCambio(texto));
+  for (const b of box.querySelectorAll('button[data-monto]')) {
+    b.addEventListener('click', async () => {
+      try {
+        await api('POST', `/api/v1/ordenes/${o.id}/monto`, { decision: b.dataset.monto });
+        await trasCambio(b.dataset.monto === 'aprobar' ? 'Monto aprobado.' : 'Monto rechazado; queda el estimado.');
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
   for (const b of box.querySelectorAll('.acciones button[data-estado]')) {
     b.addEventListener('click', async () => {
       const a = b.dataset.estado;

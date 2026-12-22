@@ -79,3 +79,5 @@ tr.clic:hover td { background: #fafbfc; }
 .pasos li.hecho { color: var(--texto); }
 .pasos li.hecho::before { background: var(--primario); border-color: var(--primario); }
 .pasos li.actual { font-weight: 600; color: var(--texto); }
+.tarjeta-interna { border-top: 1px solid var(--borde); margin-top: 16px; padding-top: 4px; }
+.aviso-monto { background: #fdf3d7; color: #92400e; border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }

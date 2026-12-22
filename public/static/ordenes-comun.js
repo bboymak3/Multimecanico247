@@ -67,15 +67,36 @@ export function textoEvento(e) {
 }
 
 const NOMBRE_FOTO = { frontal: 'Frente', trasera: 'Atrás', izquierda: 'Lado izq.', derecha: 'Lado der.', tablero: 'Tablero', otra: 'Otra' };
+const NOMBRE_ETAPA = { antes: 'Antes', durante: 'Durante', despues: 'Después' };
+const nombreFoto = (f) => (f.etapa && f.etapa !== 'cliente' ? NOMBRE_ETAPA[f.etapa] : NOMBRE_FOTO[f.tipo] || f.tipo);
 
-// Miniaturas de las fotos de la orden; cada una abre la foto completa.
+// Miniaturas de las fotos de la orden, agrupadas: las del cliente y las del trabajo. Cada una abre la foto completa.
 export function galeria(fotos) {
   if (!fotos || !fotos.length) return '';
-  return `<h3>Fotos del cliente (${fotos.length})</h3><div class="fotos">${fotos.map((f) => `
+  const grupo = (titulo, lista) => !lista.length ? '' : `<h3>${esc(titulo)} (${lista.length})</h3><div class="fotos">${lista.map((f) => `
     <a class="miniatura" href="/api/v1/fotos/${f.id}" target="_blank" rel="noopener">
-      <img src="/api/v1/fotos/${f.id}" alt="${esc(NOMBRE_FOTO[f.tipo] || f.tipo)}" loading="lazy">
-      <span class="nombre-slot">${esc(NOMBRE_FOTO[f.tipo] || f.tipo)}</span>
+      <img src="/api/v1/fotos/${f.id}" alt="${esc(nombreFoto(f))}" loading="lazy">
+      <span class="nombre-slot">${esc(nombreFoto(f))}</span>
     </a>`).join('')}</div>`;
+  return grupo('Fotos del cliente', fotos.filter((f) => !f.etapa || f.etapa === 'cliente')) +
+    grupo('Fotos del trabajo', fotos.filter((f) => f.etapa && f.etapa !== 'cliente'));
+}
+
+const NOMBRE_PAGO = { pagado: 'Pagado', parcial: 'Pago parcial', pendiente: 'Pago pendiente' };
+const NOMBRE_METODO = { efectivo: 'efectivo', transferencia: 'transferencia', tarjeta: 'tarjeta', otro: 'otro medio' };
+
+// Resumen del cierre del trabajo: qué se hizo, el pago y el monto final o propuesto.
+export function resumenCierre(o) {
+  if (!o.completada_en) return '';
+  const monto = o.propuesta_estado === 'pendiente'
+    ? `${pesos(o.monto_propuesto)} propuesto por el técnico, por aprobar (estimado ${pesos(o.monto_estimado)})`
+    : `${pesos(o.monto_final)}${o.propuesta_estado === 'rechazada' ? ` (se rechazó ${pesos(o.monto_propuesto)})` : ''}`;
+  return `<h3>Cierre del trabajo</h3>
+    <dl class="datos">
+      <dt>Qué se hizo</dt><dd>${esc(o.cierre_notas || '—')}</dd>
+      <dt>Pago</dt><dd>${esc(NOMBRE_PAGO[o.estado_pago] || '—')}${o.metodo_pago ? ' en ' + esc(NOMBRE_METODO[o.metodo_pago]) : ''}${o.monto_cobrado !== null && o.monto_cobrado !== undefined ? ' · cobró ' + esc(pesos(o.monto_cobrado)) : ''}</dd>
+      <dt>Monto final</dt><dd>${esc(monto)}</dd>
+    </dl>`;
 }
 
 export function etiquetaOrigen(o) {

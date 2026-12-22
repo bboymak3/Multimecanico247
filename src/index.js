@@ -1,4 +1,4 @@
-// multimecanico247 multi-negocio · Worker principal (fase 1: acceso y equipo; fase 2: clientes, vehículos y órdenes).
+// multimecanico247 multi-negocio · Worker principal (fases 1 a 4: acceso, órdenes, Orden Express y cierre del trabajo).
 import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
 import { leerSesion, inicioPara } from './lib/auth.js';
 import * as auth from './routes/auth.js';
@@ -9,6 +9,7 @@ import * as admin from './routes/admin.js';
 import * as clientes from './routes/clientes.js';
 import * as ordenes from './routes/ordenes.js';
 import * as express from './routes/express.js';
+import * as trabajo from './routes/trabajo.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -46,6 +47,9 @@ const RUTAS = [
   ['POST', '/api/v1/ordenes/:id/estado', ordenes.cambiarEstado],
   ['POST', '/api/v1/ordenes/:id/asignar', ordenes.asignar],
   ['POST', '/api/v1/ordenes/:id/notas', ordenes.agregarNota],
+  ['POST', '/api/v1/ordenes/:id/fotos', trabajo.subirFoto],
+  ['POST', '/api/v1/ordenes/:id/cierre', trabajo.cerrarTrabajo],
+  ['POST', '/api/v1/ordenes/:id/monto', trabajo.decidirMonto],
 
   ['GET', '/api/v1/admin/negocios', admin.listarNegocios],
   ['POST', '/api/v1/admin/negocios/:id/estado', admin.cambiarEstado],

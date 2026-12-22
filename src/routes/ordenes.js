@@ -14,7 +14,7 @@ const SIGUIENTES = {
   asignada: ['en_camino', 'en_sitio', 'cancelada'],
   en_camino: ['en_sitio', 'asignada', 'cancelada'],
   en_sitio: ['en_progreso', 'cancelada'],
-  en_progreso: ['completada', 'cancelada'],
+  en_progreso: ['cancelada'], // a "completada" se llega con el cierre del trabajo
   completada: ['cerrada', 'en_progreso'],
   cerrada: [],
   cancelada: [],
@@ -25,14 +25,19 @@ const SIGUIENTES_TECNICO = {
   asignada: ['en_camino', 'en_sitio'],
   en_camino: ['en_sitio'],
   en_sitio: ['en_progreso'],
-  en_progreso: ['completada'],
+  // De "en progreso" a "completada" el técnico pasa por el cierre del trabajo (notas, pago y foto).
 };
 
 // Se puede cambiar o quitar el técnico mientras no haya empezado el trabajo.
 const PUEDE_QUITAR_TECNICO = ['asignada', 'en_camino'];
 const PUEDE_CAMBIAR_TECNICO = ['recibida', 'asignada', 'en_camino', 'en_sitio', 'en_progreso'];
 
-const esPersonal = (s) => PERSONAL.includes(s.usuario.rol);
+export const esPersonal = (s) => PERSONAL.includes(s.usuario.rol);
+
+export function puedeSubirFotos(s, o) {
+  if (esPersonal(s)) return !['cerrada', 'cancelada'].includes(o.estado);
+  return o.tecnico_id === s.usuario.id && ['asignada', 'en_camino', 'en_sitio', 'en_progreso', 'completada'].includes(o.estado);
+}
 
 export function siguientesPara(s, orden) {
   if (esPersonal(s)) return SIGUIENTES[orden.estado] || [];
@@ -63,6 +68,8 @@ const SELECT_ORDEN = `
   SELECT o.id, o.numero, o.estado, o.origen, o.problema, o.direccion, o.comuna, o.fecha_programada, o.monto_estimado,
          o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
          (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
+         o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_propuesto, o.propuesta_estado, o.monto_final,
+         o.completada_en,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
          u.nombre AS tecnico_nombre
@@ -72,7 +79,7 @@ const SELECT_ORDEN = `
     LEFT JOIN gp_usuarios u ON u.id = o.tecnico_id`;
 
 // Carga una orden del negocio de la sesión. El técnico solo ve las suyas.
-async function ordenVisible(env, s, id) {
+export async function ordenVisible(env, s, id) {
   const o = await env.DB.prepare(`${SELECT_ORDEN} WHERE o.id = ? AND o.negocio_id = ?`)
     .bind(validar.entero(id, 'la orden'), s.negocio.id)
     .first();
@@ -80,7 +87,7 @@ async function ordenVisible(env, s, id) {
   return o;
 }
 
-function evento(env, negocioId, ordenId, usuarioId, tipo, { de = null, a = null, detalle = null } = {}) {
+export function evento(env, negocioId, ordenId, usuarioId, tipo, { de = null, a = null, detalle = null } = {}) {
   return env.DB.prepare(
     'INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle) VALUES (?, ?, ?, ?, ?, ?, ?)'
   ).bind(negocioId, ordenId, usuarioId, tipo, de, a, detalle);
@@ -226,7 +233,7 @@ export async function ver(request, env, id) {
     .bind(o.id, s.negocio.id)
     .all();
   const fotos = (await env.DB.prepare(
-    'SELECT id, tipo, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
+    'SELECT id, tipo, etapa, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
   ).bind(o.id, s.negocio.id).all()).results;
   let tecnicos = [];
   if (esPersonal(s)) {
@@ -243,6 +250,10 @@ export async function ver(request, env, id) {
     puede_asignar: esPersonal(s) && PUEDE_CAMBIAR_TECNICO.includes(o.estado),
     puede_quitar_tecnico: esPersonal(s) && PUEDE_QUITAR_TECNICO.includes(o.estado),
     puede_editar: esPersonal(s) && !['cerrada', 'cancelada'].includes(o.estado),
+    puede_cerrar_trabajo: o.estado === 'en_progreso' && (esPersonal(s) || o.tecnico_id === s.usuario.id),
+    puede_subir_fotos: puedeSubirFotos(s, o),
+    puede_decidir_monto: esPersonal(s) && o.propuesta_estado === 'pendiente',
+    es_personal: esPersonal(s),
     tecnicos,
   });
 }
@@ -286,12 +297,20 @@ export async function cambiarEstado(request, env, id) {
     throw new HttpError(409, 'Ese cambio de estado no está permitido desde el estado actual.', { campo: 'estado' });
   }
   if (a === 'cancelada' && !nota) throw new HttpError(400, 'Escribe el motivo de la cancelación.', { campo: 'nota' });
+  if (a === 'cerrada' && o.propuesta_estado === 'pendiente') {
+    throw new HttpError(409, 'Primero aprueba o rechaza el monto que propuso el técnico.');
+  }
   const ahora = ahoraIso();
   const cerrada = ['cerrada', 'cancelada'].includes(a) ? ahora : null;
+  const completa = a === 'completada';
   const res = await env.DB.batch([
     env.DB.prepare(
-      'UPDATE gp_ordenes SET estado = ?, actualizado_en = ?, cerrada_en = ? WHERE id = ? AND negocio_id = ? AND estado = ?'
-    ).bind(a, ahora, cerrada, o.id, s.negocio.id, o.estado),
+      `UPDATE gp_ordenes SET estado = ?, actualizado_en = ?, cerrada_en = ?,
+              completada_en = CASE WHEN ? THEN ? ELSE completada_en END,
+              completada_por = CASE WHEN ? THEN ? ELSE completada_por END,
+              monto_final = CASE WHEN ? AND monto_final IS NULL THEN monto_estimado ELSE monto_final END
+        WHERE id = ? AND negocio_id = ? AND estado = ?`
+    ).bind(a, ahora, cerrada, completa ? 1 : 0, ahora, completa ? 1 : 0, s.usuario.id, completa ? 1 : 0, o.id, s.negocio.id, o.estado),
     env.DB.prepare(
       `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
        SELECT ?, ?, ?, 'estado', ?, ?, ? WHERE changes() > 0`

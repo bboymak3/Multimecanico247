@@ -1,6 +1,7 @@
 // App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
 import { $, api, esc, fecha, mostrarError, salir } from './comun.js';
-import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen } from './ordenes-comun.js';
+import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre } from './ordenes-comun.js';
+import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 
 let filtro = 'abiertas';
 $('#salir').addEventListener('click', salir);
@@ -41,6 +42,8 @@ async function abrir(id, aviso = '') {
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
+    ${resumenCierre(o)}
+    ${htmlTrabajo(r)}
     ${galeria(r.fotos)}
     <div class="acciones">
       <a href="tel:${esc(o.cliente_telefono)}">Llamar al cliente</a>
@@ -62,6 +65,7 @@ async function abrir(id, aviso = '') {
     $('#lista').classList.remove('oculto');
     await cargar();
   });
+  conectarTrabajo(box, r, (aviso) => abrir(o.id, aviso));
   for (const b of box.querySelectorAll('button[data-estado]')) {
     b.addEventListener('click', async () => {
       b.disabled = true;

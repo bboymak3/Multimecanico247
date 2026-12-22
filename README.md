@@ -20,7 +20,7 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Regla de asignación aplicada al crear: 1 técnico activo → se asigna solo; 2 o más → queda en "Sin asignar" para elegir a mano.
 - Estados con reglas en el servidor: Sin asignar → Pendiente de visita → En camino → En el lugar → En progreso → Completada → Cerrada, más Cancelada (con motivo). El técnico solo avanza sus propias órdenes hasta Completada; cerrar y cancelar es del dueño u operador.
 - Historial de cada orden en `gp_orden_eventos`: creación, asignaciones, cambios de estado, ediciones y notas.
-- App de técnicos (`/n/<slug>/tecnicos/`): sus órdenes, el detalle, llamar, WhatsApp, cómo llegar, cambiar estado y agregar notas. Las fotos y el cierre llegan en la fase 4.
+- App de técnicos (`/n/<slug>/tecnicos/`): sus órdenes, el detalle, llamar, WhatsApp, cómo llegar, cambiar estado y agregar notas.
 
 ### Seguridad
 
@@ -42,20 +42,29 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Un pedido anónimo no cambia el dueño ni los datos de un vehículo que ya existe: queda un aviso en el historial.
 - Contra abuso: mismo origen, campo trampa para robots, 3 pedidos por celular y 10 por IP por hora.
 
+## Fase 4: fotos del trabajo y cierre
+
+- El técnico sube fotos de antes, durante y después desde su app (una por vez, comprimidas en el teléfono, máx. 30 por orden). El dueño u operador también puede subirlas desde el panel.
+- De "En progreso" a "Completada" se pasa solo con el cierre del trabajo: qué se hizo, estado del pago (pagado, parcial o pendiente), cómo pagó y cuánto. Al técnico se le exige al menos una foto de después.
+- Si el técnico pone un monto final distinto al estimado, queda pendiente: el dueño u operador lo aprueba o lo rechaza (queda el estimado). No se puede cerrar la orden con un monto pendiente. Si el dueño cierra el trabajo, su monto queda aprobado.
+- Migración 0004: etapa de cada foto y columnas del cierre en `gp_ordenes`.
+
 ## Estructura
 
 ```
 migrations/0001_acceso.sql   tablas gp_ de negocios, usuarios, sesiones, invitaciones, config y auditoría
 migrations/0002_nucleo.sql   tablas gp_ de clientes, vehículos, contadores, órdenes y eventos de orden
 migrations/0003_express.sql  link de seguimiento, fotos (gp_fotos) y límites de la Orden Express
+migrations/0004_cierre.sql   etapa de las fotos y datos del cierre del trabajo
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
-src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express
+src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express, trabajo
 public/_p/                   pantallas (solo se sirven a través de las rutas del Worker)
 public/static/               CSS y JS de las pantallas
 test/e2e.mjs                 prueba de punta a punta de la fase 1 contra wrangler dev
 test/e2e-fase2.mjs           prueba de punta a punta de clientes, vehículos y órdenes
 test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos y seguimiento
+test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y el cierre
 ```
 
 ## Desarrollo local
@@ -72,6 +81,7 @@ Para probar se necesita una invitación de administrador general en la base loca
 BASE=http://127.0.0.1:8787 SA_TOKEN=<token> node test/e2e.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase2.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase3.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase4.mjs
 ```
 
 ## Despliegue

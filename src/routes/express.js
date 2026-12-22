@@ -15,7 +15,7 @@ const LIMITE_IP_HORA = 10;
 const LIMITE_TEL_HORA = 3;
 
 // Tipo real del archivo según sus primeros bytes (no se confía en lo que dice el navegador).
-function tipoReal(b) {
+export function tipoReal(b) {
   if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
       b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return ['image/webp', 'webp'];
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ['image/jpeg', 'jpg'];
