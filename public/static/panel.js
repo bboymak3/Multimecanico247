@@ -43,6 +43,7 @@ async function cargarUsuarios() {
     tr.innerHTML = `<td><b>${esc(u.nombre)}</b>${esYo ? ' (tú)' : ''}<div class="ayuda">${esc(u.telefono || '')} ${esc(u.email || '')}</div></td>
       <td>${esc(NOMBRE_ROL[u.rol] || u.rol)}</td>
       <td><input type="checkbox" class="tec" ${u.es_tecnico ? 'checked' : ''} ${yo.rol !== 'dueno' ? 'disabled' : ''} aria-label="Cuenta como técnico"></td>
+      <td>${u.es_tecnico ? `<input type="number" class="comision angosto-num" min="0" max="100" step="1" value="${u.comision_porcentaje}" ${yo.rol !== 'dueno' ? 'disabled' : ''} aria-label="Comisión en porcentaje"> %` : '—'}</td>
       <td><span class="etiqueta ${u.activo ? 'verde' : 'roja'}">${u.activo ? 'Activo' : 'Desactivado'}</span></td>
       <td>${yo.rol === 'dueno' && !esYo ? `<button class="chico act" type="button">${u.activo ? 'Desactivar' : 'Activar'}</button>` : ''}</td>`;
     const cambiar = async (cambios) => {
@@ -50,6 +51,8 @@ async function cargarUsuarios() {
       catch (err) { mostrarError($('#msg-equipo'), err); cargarUsuarios(); }
     };
     tr.querySelector('.tec').addEventListener('change', (e) => cambiar({ es_tecnico: e.target.checked }));
+    const com = tr.querySelector('.comision');
+    if (com) com.addEventListener('change', (e) => cambiar({ comision_porcentaje: Number(e.target.value) }));
     const b = tr.querySelector('.act');
     if (b) b.addEventListener('click', () => {
       if (u.activo && !confirm(`¿Desactivar a ${u.nombre}? Se cerrará su sesión.`)) return;
@@ -109,7 +112,7 @@ export function mostrarVista(nombre) {
   if (nombre === vistaActual) return;
   vistaActual = nombre;
   for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === nombre);
-  for (const v of ['ordenes', 'clientes', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
+  for (const v of ['ordenes', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
   document.dispatchEvent(new CustomEvent('vista', { detail: nombre }));
 }
 for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => mostrarVista(b.dataset.vista));

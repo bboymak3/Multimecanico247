@@ -1,98 +1,162 @@
-// Fotos del trabajo y cierre de la orden: lo usan la app de técnicos y el panel.
-import { esc, mostrarError, datosFormulario } from './comun.js';
+// Fotos del trabajo y cierre de la orden (como en globalprov2): lo usan la app de técnicos y el panel.
+import { esc, mostrarError } from './comun.js';
 import { comprimir } from './fotos-comun.js';
+import { pesos } from './ordenes-comun.js';
 
-const ETAPAS = [['antes', 'Foto de antes'], ['durante', 'Foto durante'], ['despues', 'Foto de después']];
+const METODOS = [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['mercado_pago', 'Mercado Pago'], ['cheque', 'Cheque']];
+const MOTIVOS = [['sin_efectivo', 'Sin efectivo'], ['transferencia_pendiente', 'Transferencia pendiente'], ['no_estaba', 'El cliente no estaba'], ['otro', 'Otro']];
+const numero = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+
+function bloqueFotos() {
+  return `<h3>Fotos del trabajo</h3>
+    <div class="acciones">
+      <label class="boton-archivo principal-archivo">Tomar foto<input type="file" accept="image/*" capture="environment" class="oculto" data-fotos></label>
+      <label class="boton-archivo">Galería (varias fotos)<input type="file" accept="image/*" multiple class="oculto" data-fotos></label>
+    </div>
+    <p class="ayuda" data-estado-foto>Las fotos se optimizan solas antes de subirse.</p>`;
+}
 
 export function htmlTrabajo(r) {
   const o = r.orden;
-  const despues = (r.fotos || []).filter((f) => f.etapa === 'despues').length;
-  let html = '';
-  if (r.puede_subir_fotos) {
-    html += `<h3>Agregar fotos del trabajo</h3>
-      <div class="acciones">${ETAPAS.map(([e, t]) => `
-        <label class="boton-archivo">${esc(t)}<input type="file" accept="image/*" class="oculto" data-etapa="${e}"></label>`).join('')}</div>
-      <p class="ayuda" data-estado-foto></p>`;
-  }
   if (r.puede_cerrar_trabajo) {
-    html += `<form data-cierre novalidate class="tarjeta-interna">
-      <h3>Cerrar el trabajo</h3>
-      ${despues || r.es_personal ? '' : '<p class="ayuda">Antes de cerrar, sube al menos una foto de después.</p>'}
-      <label for="c-notas">Qué se hizo *</label><textarea id="c-notas" name="notas" rows="3" maxlength="2000" required></textarea>
-      <div class="fila">
-        <div><label for="c-pago">Pago *</label>
-          <select id="c-pago" name="estado_pago">
-            <option value="pagado">Pagado</option><option value="parcial">Pago parcial</option><option value="pendiente">Pago pendiente</option>
-          </select></div>
-        <div data-metodo><label for="c-metodo">Cómo pagó</label>
-          <select id="c-metodo" name="metodo_pago">
-            <option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option>
-          </select></div>
+    return `<form data-cierre novalidate class="tarjeta-interna">
+      <h3>Cerrar la orden</h3>
+      <label for="c-base">Valor total del servicio</label>
+      <input id="c-base" name="monto_base" inputmode="numeric" value="${o.monto_estimado ?? ''}" placeholder="$">
+      <p class="ayuda">Edítalo si el total es distinto${o.monto_estimado ? ` al estimado (${esc(pesos(o.monto_estimado))})` : ''}.</p>
+      <label>Costos adicionales</label>
+      <div data-items class="items"></div>
+      <div class="link-copia">
+        <input data-item-nombre maxlength="80" placeholder="Nombre (ej: Repuesto)" aria-label="Nombre del ítem">
+        <input data-item-monto inputmode="numeric" placeholder="$" aria-label="Precio del ítem" class="angosto-input">
+        <button type="button" data-item-agregar class="boton-mas" aria-label="Agregar ítem">+</button>
       </div>
-      <div class="fila">
-        <div data-cobrado><label for="c-cobrado">Cuánto pagó (CLP)</label><input id="c-cobrado" name="monto_cobrado" inputmode="numeric"></div>
-        <div><label for="c-final">Monto final del trabajo (CLP)</label><input id="c-final" name="monto_propuesto" inputmode="numeric" value="${o.monto_estimado ?? ''}"></div>
+      ${r.puede_subir_fotos ? bloqueFotos() : ''}
+      <label for="c-notas" class="requerido">Notas de cierre *</label>
+      <textarea id="c-notas" name="notas" rows="3" maxlength="2000" placeholder="Describe lo que se hizo…"></textarea>
+      <label>¿El cliente pagó?</label>
+      <div class="opciones">
+        <label><input type="radio" name="pagado" value="si"> Sí</label>
+        <label><input type="radio" name="pagado" value="no"> No</label>
       </div>
-      <p class="ayuda">${r.es_personal ? 'Si cambias el monto final, queda aprobado.' : 'Si el monto final es distinto al estimado, el dueño lo aprueba.'}</p>
-      <button class="primario" type="submit">Cerrar el trabajo</button>
+      <div data-metodo class="oculto"><label for="c-metodo">Cómo pagó</label>
+        <select id="c-metodo" name="metodo_pago"><option value="">Elige…</option>${METODOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+      <div data-motivo class="oculto"><label for="c-motivo">Por qué no pagó</label>
+        <select id="c-motivo" name="motivo_no_pago"><option value="">Elige…</option>${MOTIVOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+      <div class="total-final">TOTAL FINAL: <b data-total>$0</b></div>
+      <button class="primario" type="submit">Cerrar orden</button>
       <div class="error" role="alert" data-msg-cierre></div>
     </form>`;
   }
-  return html;
+  return r.puede_subir_fotos ? bloqueFotos() : '';
 }
 
-// Conecta los botones de fotos y el formulario de cierre. alTerminar(aviso) recarga el detalle.
+// Conecta las fotos y el formulario de cierre. alTerminar(aviso) recarga el detalle.
 export function conectarTrabajo(box, r, alTerminar) {
   const o = r.orden;
-  for (const input of box.querySelectorAll('input[data-etapa]')) {
+  const etapa = ['en_sitio', 'en_progreso', 'completada', 'cerrada'].includes(o.estado) ? 'despues' : 'antes';
+  for (const input of box.querySelectorAll('input[data-fotos]')) {
     input.addEventListener('change', async () => {
-      const archivo = input.files && input.files[0];
-      if (!archivo) return;
+      const archivos = [...(input.files || [])];
+      if (!archivos.length) return;
       const aviso = box.querySelector('[data-estado-foto]');
-      aviso.textContent = 'Subiendo foto…';
-      aviso.className = 'ayuda';
+      let ok = 0;
       try {
-        const blob = await comprimir(archivo);
-        const datos = new FormData();
-        datos.append('etapa', input.dataset.etapa);
-        datos.append('foto', blob, `foto.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`);
-        const res = await fetch(`/api/v1/ordenes/${o.id}/fotos`, { method: 'POST', body: datos, credentials: 'same-origin' });
-        let data = {};
-        try { data = await res.json(); } catch { /* sin cuerpo */ }
-        if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo subir la foto.');
-        await alTerminar('Foto guardada.');
+        for (const [i, archivo] of archivos.entries()) {
+          aviso.className = 'ayuda';
+          aviso.textContent = archivos.length > 1 ? `Subiendo foto ${i + 1} de ${archivos.length}…` : 'Subiendo foto…';
+          const blob = await comprimir(archivo);
+          const datos = new FormData();
+          datos.append('etapa', etapa);
+          datos.append('foto', blob, `foto.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`);
+          const res = await fetch(`/api/v1/ordenes/${o.id}/fotos`, { method: 'POST', body: datos, credentials: 'same-origin' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo subir la foto.');
+          ok++;
+        }
       } catch (err) {
         mostrarError(aviso, err);
       }
+      input.value = '';
+      if (ok) {
+        if (box.querySelector('form[data-cierre]')) {
+          // No se recarga el detalle para no perder lo que ya se escribió en el cierre.
+          aviso.className = 'exito';
+          aviso.textContent = `${ok} ${ok === 1 ? 'foto guardada' : 'fotos guardadas'}. Las verás en la orden.`;
+        } else {
+          await alTerminar(ok === 1 ? 'Foto guardada.' : `${ok} fotos guardadas.`);
+        }
+      }
     });
   }
+
   const f = box.querySelector('form[data-cierre]');
   if (!f) return;
-  const ajustarPago = () => {
-    const pendiente = f.elements.estado_pago.value === 'pendiente';
-    f.querySelector('[data-metodo]').classList.toggle('oculto', pendiente);
-    f.querySelector('[data-cobrado]').classList.toggle('oculto', pendiente);
+  const items = [];
+  const pintarItems = () => {
+    f.querySelector('[data-items]').innerHTML = items.map((it, i) => `
+      <div class="item"><span>${esc(it.concepto)}</span><span><b>${esc(pesos(it.monto))}</b> <button type="button" class="chico" data-quitar-item="${i}" aria-label="Quitar">×</button></span></div>`).join('');
+    const total = numero(f.elements.monto_base.value) + items.reduce((a, it) => a + it.monto, 0);
+    f.querySelector('[data-total]').textContent = pesos(total);
   };
-  f.elements.estado_pago.addEventListener('change', ajustarPago);
-  ajustarPago();
+  f.elements.monto_base.addEventListener('input', pintarItems);
+  f.querySelector('[data-item-agregar]').addEventListener('click', () => {
+    const nombre = f.querySelector('[data-item-nombre]');
+    const monto = f.querySelector('[data-item-monto]');
+    const msg = f.querySelector('[data-msg-cierre]');
+    if (!nombre.value.trim()) { msg.textContent = 'Escribe el nombre del ítem.'; nombre.focus(); return; }
+    if (!numero(monto.value)) { msg.textContent = 'Escribe el precio del ítem.'; monto.focus(); return; }
+    msg.textContent = '';
+    items.push({ concepto: nombre.value.trim(), monto: numero(monto.value) });
+    nombre.value = '';
+    monto.value = '';
+    pintarItems();
+  });
+  f.querySelector('[data-items]').addEventListener('click', (e) => {
+    const i = e.target.dataset && e.target.dataset.quitarItem;
+    if (i === undefined) return;
+    items.splice(Number(i), 1);
+    pintarItems();
+  });
+  for (const radio of f.querySelectorAll('input[name=pagado]')) {
+    radio.addEventListener('change', () => {
+      const si = f.querySelector('input[name=pagado]:checked').value === 'si';
+      f.querySelector('[data-metodo]').classList.toggle('oculto', !si);
+      f.querySelector('[data-motivo]').classList.toggle('oculto', si);
+    });
+  }
+  pintarItems();
+
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const d = datosFormulario(f);
-    if (d.estado_pago === 'pendiente') { delete d.metodo_pago; delete d.monto_cobrado; }
+    const msg = f.querySelector('[data-msg-cierre]');
+    const pagado = f.querySelector('input[name=pagado]:checked');
+    if (!f.elements.notas.value.trim()) { msg.textContent = 'Las notas de cierre son obligatorias.'; f.elements.notas.focus(); return; }
+    if (!pagado) { msg.textContent = 'Indica si el cliente pagó.'; return; }
+    if (pagado.value === 'si' && !f.elements.metodo_pago.value) { msg.textContent = 'Elige cómo pagó el cliente.'; return; }
+    if (pagado.value === 'no' && !f.elements.motivo_no_pago.value) { msg.textContent = 'Elige por qué no pagó.'; return; }
+    const cuerpo = {
+      monto_base: numero(f.elements.monto_base.value),
+      items,
+      notas: f.elements.notas.value.trim(),
+      pagado: pagado.value === 'si',
+      metodo_pago: pagado.value === 'si' ? f.elements.metodo_pago.value : undefined,
+      motivo_no_pago: pagado.value === 'no' ? f.elements.motivo_no_pago.value : undefined,
+    };
     const boton = f.querySelector('button[type=submit]');
     boton.disabled = true;
+    boton.textContent = 'Guardando…';
     try {
       const res = await fetch(`/api/v1/ordenes/${o.id}/cierre`, {
-        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d),
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo cerrar el trabajo.');
-      await alTerminar(data.propuesta_estado === 'pendiente'
-        ? 'Trabajo cerrado. El monto nuevo queda pendiente de aprobación.'
-        : 'Trabajo cerrado.');
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'No se pudo cerrar la orden.');
+      await alTerminar(`Orden cerrada. Total final: ${pesos(data.monto_final)}.`);
     } catch (err) {
-      mostrarError(f.querySelector('[data-msg-cierre]'), err);
+      mostrarError(msg, err);
       boton.disabled = false;
+      boton.textContent = 'Cerrar orden';
     }
   });
 }

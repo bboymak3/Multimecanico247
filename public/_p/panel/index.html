@@ -13,6 +13,7 @@
   <nav class="pestanas" aria-label="Secciones">
     <button type="button" data-vista="ordenes" class="activa">Órdenes</button>
     <button type="button" data-vista="clientes">Clientes</button>
+    <button type="button" data-vista="finanzas" class="solo-dueno">Finanzas</button>
     <button type="button" data-vista="negocio">Mi negocio</button>
   </nav>
 
@@ -102,6 +103,57 @@
     </section>
   </div>
 
+  <div id="vista-finanzas" class="oculto">
+    <section class="tarjeta">
+      <div class="cabecera"><h2>Finanzas</h2><input type="month" id="fz-mes" aria-label="Mes" class="angosto-input-mes"></div>
+      <div class="cifras" id="fz-cifras"></div>
+      <p class="ayuda">Utilidad estimada = ingresos − repuestos − pago a técnicos − gastos. Los ingresos cuentan las órdenes terminadas en el mes.</p>
+      <div class="tabla-scroll"><table><thead><tr><th>Técnico</th><th>Órdenes</th><th>Generado</th><th>Le corresponde</th></tr></thead><tbody id="fz-tecnicos"></tbody></table></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Por pagar a los técnicos</h2>
+      <p class="ayuda">Cada técnico gana su comisión sobre la mano de obra (el total menos repuestos y domicilio). El domicilio es 100 % para él y sus adelantos se descuentan.</p>
+      <div id="fz-liquidar"></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Adelantos</h2>
+      <form id="fz-form-adelanto" class="fila-4" novalidate>
+        <div><label for="ad-tecnico">Técnico</label><select id="ad-tecnico" name="tecnico_id"></select></div>
+        <div><label for="ad-monto">Monto (CLP)</label><input id="ad-monto" name="monto" inputmode="numeric"></div>
+        <div><label for="ad-concepto">Concepto</label><input id="ad-concepto" name="concepto" maxlength="120" placeholder="Adelanto"></div>
+        <div><label for="ad-fecha">Fecha</label><input id="ad-fecha" name="fecha" type="date"></div>
+        <button class="primario" type="submit">Registrar adelanto</button>
+      </form>
+      <div id="fz-msg-adelanto" class="error" role="alert"></div>
+      <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Técnico</th><th>Concepto</th><th>Monto</th><th>Estado</th><th></th></tr></thead><tbody id="fz-adelantos"></tbody></table></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Gastos del mes</h2>
+      <form id="fz-form-gasto" class="fila-4" novalidate>
+        <div><label for="g-concepto">Concepto</label><input id="g-concepto" name="concepto" maxlength="120" required></div>
+        <div><label for="g-categoria">Categoría</label>
+          <select id="g-categoria" name="categoria">
+            <option value="combustible">Combustible</option><option value="repuestos">Repuestos</option><option value="herramientas">Herramientas</option>
+            <option value="arriendo">Arriendo</option><option value="sueldos">Sueldos</option><option value="servicios">Servicios</option>
+            <option value="publicidad">Publicidad</option><option value="otros" selected>Otros</option>
+          </select></div>
+        <div><label for="g-monto">Monto (CLP)</label><input id="g-monto" name="monto" inputmode="numeric"></div>
+        <div><label for="g-fecha">Fecha</label><input id="g-fecha" name="fecha" type="date"></div>
+        <button class="primario" type="submit">Registrar gasto</button>
+      </form>
+      <div id="fz-msg-gasto" class="error" role="alert"></div>
+      <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th></th></tr></thead><tbody id="fz-gastos"></tbody></table></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Liquidaciones pagadas</h2>
+      <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Técnico</th><th>Órdenes</th><th>Neto pagado</th><th>Estado</th><th></th></tr></thead><tbody id="fz-historial"></tbody></table></div>
+    </section>
+  </div>
+
   <div id="vista-negocio" class="oculto">
   <section class="tarjeta">
     <h2>Tus links</h2>
@@ -118,7 +170,7 @@
 
   <section class="tarjeta">
     <h2>Equipo</h2>
-    <div class="tabla-scroll"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Cuenta como técnico</th><th>Estado</th><th></th></tr></thead><tbody id="usuarios"></tbody></table></div>
+    <div class="tabla-scroll"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Cuenta como técnico</th><th>Comisión</th><th>Estado</th><th></th></tr></thead><tbody id="usuarios"></tbody></table></div>
     <div id="msg-equipo" class="error"></div>
     <form id="form-invitar" class="solo-dueno" novalidate>
       <h2 class="subtitulo">Invitar a alguien a tu negocio</h2>
@@ -166,5 +218,6 @@
 <script type="module" src="/static/panel.js"></script>
 <script type="module" src="/static/panel-ordenes.js"></script>
 <script type="module" src="/static/panel-clientes.js"></script>
+<script type="module" src="/static/panel-finanzas.js"></script>
 </body>
 </html>

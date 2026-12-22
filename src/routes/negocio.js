@@ -64,7 +64,7 @@ export async function actualizar(request, env) {
 export async function listarUsuarios(request, env) {
   const s = await exigirSesion(env, request, ['dueno', 'operador']);
   const { results } = await env.DB.prepare(
-    `SELECT id, nombre, telefono, email, rol, es_tecnico, activo, ultimo_login, creado_en
+    `SELECT id, nombre, telefono, email, rol, es_tecnico, activo, comision_porcentaje, ultimo_login, creado_en
        FROM gp_usuarios WHERE negocio_id = ? ORDER BY rol = 'dueno' DESC, nombre`
   )
     .bind(s.negocio.id)
@@ -88,6 +88,11 @@ export async function actualizarUsuario(request, env, id) {
     cambios.activo = d.activo ? 1 : 0;
   }
   if (d.es_tecnico !== undefined) cambios.es_tecnico = d.es_tecnico ? 1 : 0;
+  if (d.comision_porcentaje !== undefined) {
+    const c = Number(d.comision_porcentaje);
+    if (!Number.isFinite(c) || c < 0 || c > 100) throw new HttpError(400, 'La comisión debe estar entre 0 y 100 %.', { campo: 'comision_porcentaje' });
+    cambios.comision_porcentaje = Math.round(c * 10) / 10;
+  }
   if (d.rol !== undefined) {
     if (esYo || u.rol === 'dueno') throw new HttpError(400, 'El rol del dueño no se puede cambiar.');
     cambios.rol = validar.enumeracion(d.rol, ['tecnico', 'operador'], 'rol');

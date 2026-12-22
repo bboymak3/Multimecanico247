@@ -1,5 +1,5 @@
-// Trabajo del técnico: fotos de antes, durante y después, cierre con notas y pago,
-// y la decisión del dueño u operador sobre el monto que propone el técnico.
+// Trabajo del técnico: fotos del trabajo y cierre de la orden con ítems, notas y pago.
+// decidirMonto queda solo para órdenes antiguas con un monto propuesto pendiente.
 import { json, leerJson, HttpError, ahoraIso } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { tokenAleatorio } from '../lib/crypto.js';
@@ -11,8 +11,6 @@ const ETAPAS = ['antes', 'durante', 'despues'];
 const NOMBRE_ETAPA = { antes: 'antes', durante: 'durante', despues: 'después' };
 const MAX_BYTES_FOTO = 2 * 1024 * 1024;
 const MAX_FOTOS_ORDEN = 30;
-const PAGOS = ['pagado', 'parcial', 'pendiente'];
-const METODOS = ['efectivo', 'transferencia', 'tarjeta', 'otro'];
 
 async function sesionDeNegocio(env, request) {
   const s = await exigirSesion(env, request);
@@ -66,49 +64,71 @@ export async function subirFoto(request, env, id) {
   }
 }
 
-// Cierre del trabajo: exige notas y estado del pago; al técnico, además, al menos una foto de después.
+// Cierre de la orden, como en globalprov2: valor base, ítems adicionales (nombre y precio), fotos,
+// notas obligatorias y si el cliente pagó. El total final es la suma y queda como monto final, sin aprobación.
+const ESTADOS_CIERRE = ['en_sitio', 'en_progreso', 'completada'];
+const METODOS_CIERRE = {
+  efectivo: ['efectivo', null], transferencia: ['transferencia', null], tarjeta: ['tarjeta', null],
+  mercado_pago: ['otro', 'Mercado Pago'], cheque: ['otro', 'Cheque'],
+};
+const MOTIVOS_NO_PAGO = {
+  sin_efectivo: 'El cliente no tenía efectivo', transferencia_pendiente: 'Pago pendiente por transferencia',
+  no_estaba: 'El cliente no se encontraba', otro: 'Otro motivo',
+};
+
 export async function cerrarTrabajo(request, env, id) {
   const s = await sesionDeNegocio(env, request);
   const o = await ordenVisible(env, s, id);
-  if (o.estado !== 'en_progreso') throw new HttpError(409, 'Solo se puede cerrar el trabajo de una orden en progreso.');
   if (!esPersonal(s) && o.tecnico_id !== s.usuario.id) throw new HttpError(404, 'Orden no encontrada.');
+  if (!ESTADOS_CIERRE.includes(o.estado)) throw new HttpError(409, 'Esta orden no se puede cerrar en su estado actual.');
+  if (o.liquidacion_id) throw new HttpError(409, 'Esta orden ya se liquidó al técnico.');
   const d = await leerJson(request);
-  const notas = validar.texto(d.notas, 'qué se hizo en el trabajo', { min: 3, max: 2000 });
-  const pago = validar.enumeracion(d.estado_pago, PAGOS, 'el estado del pago');
-  const metodo = pago === 'pendiente' ? null : validar.enumeracion(d.metodo_pago, METODOS, 'cómo pagó el cliente');
-  const cobrado = validar.monto(d.monto_cobrado, 'el monto cobrado');
-  if (pago !== 'pendiente' && cobrado === null) throw new HttpError(400, 'Escribe cuánto pagó el cliente.', { campo: 'monto_cobrado' });
-  const propuesto = validar.monto(d.monto_propuesto, 'el monto final');
-
-  // El técnico debe dejar al menos una foto de cómo quedó; el dueño u operador puede cerrar sin foto.
-  if (!esPersonal(s)) {
-    const fotosDespues = await env.DB.prepare("SELECT COUNT(*) AS n FROM gp_fotos WHERE orden_id = ? AND etapa = 'despues'").bind(o.id).first();
-    if (!fotosDespues.n) throw new HttpError(400, 'Sube al menos una foto de cómo quedó el trabajo (después).', { campo: 'foto' });
+  const notas = validar.texto(d.notas, 'las notas de cierre', { min: 3, max: 2000 });
+  const base = validar.monto(d.monto_base, 'el valor base') ?? 0;
+  if (d.items !== undefined && !Array.isArray(d.items)) throw new HttpError(400, 'Los ítems no son válidos.');
+  const items = (d.items || []).slice(0, 50).map((it) => ({
+    concepto: validar.texto(it && it.concepto, 'el nombre del ítem', { max: 80 }),
+    monto: validar.monto(it && it.monto, 'el precio del ítem') ?? 0,
+  }));
+  if (typeof d.pagado !== 'boolean') throw new HttpError(400, 'Indica si el cliente pagó.', { campo: 'pagado' });
+  let metodo = null;
+  let detallePago = null;
+  if (d.pagado) {
+    const m = METODOS_CIERRE[d.metodo_pago];
+    if (!m) throw new HttpError(400, 'Elige cómo pagó el cliente.', { campo: 'metodo_pago' });
+    [metodo, detallePago] = m;
+  } else {
+    detallePago = MOTIVOS_NO_PAGO[d.motivo_no_pago];
+    if (!detallePago) throw new HttpError(400, 'Elige por qué no pagó.', { campo: 'motivo_no_pago' });
   }
+  const total = base + items.reduce((a, it) => a + it.monto, 0);
+  if (total <= 0) throw new HttpError(400, 'El total final debe ser mayor que cero.', { campo: 'monto_base' });
 
-  // Si el técnico propone otro monto, queda pendiente hasta que el dueño o un operador lo apruebe.
-  const cambiaMonto = propuesto !== null && propuesto !== o.monto_estimado;
-  const decideSolo = esPersonal(s);
-  const propuestaEstado = cambiaMonto ? (decideSolo ? 'aprobada' : 'pendiente') : null;
-  const montoFinal = cambiaMonto ? (decideSolo ? propuesto : null) : o.monto_estimado;
   const ahora = ahoraIso();
-  const pagoTexto = { pagado: 'pagado', parcial: 'pago parcial', pendiente: 'pago pendiente' }[pago];
-  const detalle = [`Trabajo cerrado: ${notas}`, `${pagoTexto}${metodo ? ` (${metodo})` : ''}${cobrado !== null ? `, cobró $${cobrado.toLocaleString('es-CL')}` : ''}`,
-    cambiaMonto ? `monto ${decideSolo ? 'final' : 'propuesto'} $${propuesto.toLocaleString('es-CL')}` : null].filter(Boolean).join('. ');
-
-  const res = await env.DB.batch([
+  const nid = s.negocio.id;
+  const pagoTexto = d.pagado ? `Pagado (${detallePago || metodo})` : `No pagó: ${detallePago}`;
+  const detalle = `Orden cerrada. Total $${total.toLocaleString('es-CL')}${items.length ? ` (${items.length} ítems adicionales)` : ''}. ${pagoTexto}. Notas: ${notas}`;
+  const lote = [
     env.DB.prepare(
-      `UPDATE gp_ordenes SET estado = 'completada', cierre_notas = ?, estado_pago = ?, metodo_pago = ?, monto_cobrado = ?,
-              monto_propuesto = ?, propuesta_estado = ?, monto_final = ?, completada_en = ?, completada_por = ?, actualizado_en = ?
-        WHERE id = ? AND negocio_id = ? AND estado = 'en_progreso'`
-    ).bind(notas, pago, metodo, cobrado, cambiaMonto ? propuesto : null, propuestaEstado, montoFinal, ahora, s.usuario.id, ahora, o.id, s.negocio.id),
+      `UPDATE gp_ordenes SET estado = 'cerrada', cierre_notas = ?, estado_pago = ?, metodo_pago = ?, pago_detalle = ?,
+              monto_cobrado = ?, monto_base = ?, monto_final = ?, monto_propuesto = NULL, propuesta_estado = NULL,
+              completada_en = COALESCE(completada_en, ?), completada_por = COALESCE(completada_por, ?), cerrada_en = ?, actualizado_en = ?
+        WHERE id = ? AND negocio_id = ? AND estado = ?`
+    ).bind(notas, d.pagado ? 'pagado' : 'pendiente', metodo, detallePago, d.pagado ? total : 0, base, total,
+      ahora, s.usuario.id, ahora, ahora, o.id, nid, o.estado),
     env.DB.prepare(
       `INSERT INTO gp_orden_eventos (negocio_id, orden_id, usuario_id, tipo, de_estado, a_estado, detalle)
-       SELECT ?, ?, ?, 'estado', 'en_progreso', 'completada', ? WHERE changes() > 0`
-    ).bind(s.negocio.id, o.id, s.usuario.id, detalle),
-  ]);
+       SELECT ?, ?, ?, 'estado', ?, 'cerrada', ? WHERE changes() > 0`
+    ).bind(nid, o.id, s.usuario.id, o.estado, detalle),
+    // Los ítems solo se guardan si este cierre fue el que cambió la orden.
+    ...items.map((it) => env.DB.prepare(
+      `INSERT INTO gp_orden_items (negocio_id, orden_id, concepto, monto, creado_por)
+       SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM gp_ordenes WHERE id = ? AND estado = 'cerrada' AND cerrada_en = ?)`
+    ).bind(nid, o.id, it.concepto, it.monto, s.usuario.id, o.id, ahora)),
+  ];
+  const res = await env.DB.batch(lote);
   if (!res[0].meta.changes) throw new HttpError(409, 'La orden cambió mientras tanto. Recarga e intenta de nuevo.');
-  return json({ ok: true, estado: 'completada', propuesta_estado: propuestaEstado });
+  return json({ ok: true, estado: 'cerrada', monto_final: total });
 }
 
 // El dueño o un operador aprueba o rechaza el monto que propuso el técnico.

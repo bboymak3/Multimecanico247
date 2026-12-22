@@ -85,17 +85,24 @@ export function galeria(fotos) {
 const NOMBRE_PAGO = { pagado: 'Pagado', parcial: 'Pago parcial', pendiente: 'Pago pendiente' };
 const NOMBRE_METODO = { efectivo: 'efectivo', transferencia: 'transferencia', tarjeta: 'tarjeta', otro: 'otro medio' };
 
-// Resumen del cierre del trabajo: qué se hizo, el pago y el monto final o propuesto.
-export function resumenCierre(o) {
-  if (!o.completada_en) return '';
-  const monto = o.propuesta_estado === 'pendiente'
-    ? `${pesos(o.monto_propuesto)} propuesto por el técnico, por aprobar (estimado ${pesos(o.monto_estimado)})`
-    : `${pesos(o.monto_final)}${o.propuesta_estado === 'rechazada' ? ` (se rechazó ${pesos(o.monto_propuesto)})` : ''}`;
-  return `<h3>Cierre del trabajo</h3>
+// Resumen del cierre: qué se hizo, valor base más ítems, total final y pago.
+export function resumenCierre(o, items = []) {
+  if (!o.cierre_notas && !o.completada_en) return '';
+  const pago = o.estado_pago === 'pagado'
+    ? `Pagado${o.pago_detalle || o.metodo_pago ? ' · ' + esc(o.pago_detalle || NOMBRE_METODO[o.metodo_pago] || o.metodo_pago) : ''}`
+    : `${esc(NOMBRE_PAGO[o.estado_pago] || '—')}${o.pago_detalle ? ' · ' + esc(o.pago_detalle) : ''}`;
+  const pendiente = o.propuesta_estado === 'pendiente'
+    ? `<dt>Por aprobar</dt><dd>${esc(pesos(o.monto_propuesto))} propuesto por el técnico</dd>` : '';
+  return `<h3>Cierre</h3>
     <dl class="datos">
       <dt>Qué se hizo</dt><dd>${esc(o.cierre_notas || '—')}</dd>
-      <dt>Pago</dt><dd>${esc(NOMBRE_PAGO[o.estado_pago] || '—')}${o.metodo_pago ? ' en ' + esc(NOMBRE_METODO[o.metodo_pago]) : ''}${o.monto_cobrado !== null && o.monto_cobrado !== undefined ? ' · cobró ' + esc(pesos(o.monto_cobrado)) : ''}</dd>
-      <dt>Monto final</dt><dd>${esc(monto)}</dd>
+      ${o.monto_base !== null && o.monto_base !== undefined ? `<dt>Valor del servicio</dt><dd>${esc(pesos(o.monto_base))}</dd>` : ''}
+      ${items.map((it) => `<dt>+ ${esc(it.concepto)}</dt><dd>${esc(pesos(it.monto))}</dd>`).join('')}
+      <dt>Total final</dt><dd><b>${esc(pesos(o.monto_final))}</b></dd>
+      ${pendiente}
+      <dt>Pago</dt><dd>${pago}</dd>
+      ${o.monto_repuestos ? `<dt>Repuestos</dt><dd>${esc(pesos(o.monto_repuestos))}</dd>` : ''}
+      ${o.monto_domicilio ? `<dt>Domicilio</dt><dd>${esc(pesos(o.monto_domicilio))}</dd>` : ''}
     </dl>`;
 }
 

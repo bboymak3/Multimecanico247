@@ -69,7 +69,8 @@ const SELECT_ORDEN = `
          o.notas, o.tecnico_id, o.cliente_id, o.vehiculo_id, o.creado_en, o.actualizado_en, o.cerrada_en,
          (SELECT COUNT(*) FROM gp_fotos f WHERE f.orden_id = o.id) AS n_fotos,
          o.cierre_notas, o.estado_pago, o.metodo_pago, o.monto_cobrado, o.monto_propuesto, o.propuesta_estado, o.monto_final,
-         o.completada_en,
+         o.completada_en, o.monto_repuestos, o.monto_domicilio, o.monto_base, o.pago_detalle,
+         (SELECT lo.liquidacion_id FROM gp_liquidacion_ordenes lo WHERE lo.orden_id = o.id AND lo.activa = 1) AS liquidacion_id,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
          u.nombre AS tecnico_nombre
@@ -232,6 +233,9 @@ export async function ver(request, env, id) {
   )
     .bind(o.id, s.negocio.id)
     .all();
+  const items = (await env.DB.prepare(
+    'SELECT id, concepto, monto FROM gp_orden_items WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
+  ).bind(o.id, s.negocio.id).all()).results;
   const fotos = (await env.DB.prepare(
     'SELECT id, tipo, etapa, origen, creado_en FROM gp_fotos WHERE orden_id = ? AND negocio_id = ? ORDER BY id'
   ).bind(o.id, s.negocio.id).all()).results;
@@ -246,11 +250,13 @@ export async function ver(request, env, id) {
     orden: o,
     eventos: ev.results,
     fotos,
+    items,
     siguientes: siguientesPara(s, o),
     puede_asignar: esPersonal(s) && PUEDE_CAMBIAR_TECNICO.includes(o.estado),
     puede_quitar_tecnico: esPersonal(s) && PUEDE_QUITAR_TECNICO.includes(o.estado),
     puede_editar: esPersonal(s) && !['cerrada', 'cancelada'].includes(o.estado),
-    puede_cerrar_trabajo: o.estado === 'en_progreso' && (esPersonal(s) || o.tecnico_id === s.usuario.id),
+    puede_editar_dinero: esPersonal(s) && o.estado !== 'cancelada' && !o.liquidacion_id,
+    puede_cerrar_trabajo: ['en_sitio', 'en_progreso', 'completada'].includes(o.estado) && (esPersonal(s) || o.tecnico_id === s.usuario.id) && !o.liquidacion_id,
     puede_subir_fotos: puedeSubirFotos(s, o),
     puede_decidir_monto: esPersonal(s) && o.propuesta_estado === 'pendiente',
     es_personal: esPersonal(s),
@@ -261,10 +267,21 @@ export async function ver(request, env, id) {
 export async function actualizar(request, env, id) {
   const s = await exigirSesion(env, request, PERSONAL);
   const o = await ordenVisible(env, s, id);
-  if (['cerrada', 'cancelada'].includes(o.estado)) throw new HttpError(409, 'Esta orden ya está cerrada o cancelada.');
+  if (o.estado === 'cancelada') throw new HttpError(409, 'Esta orden está cancelada.');
   const d = await leerJson(request);
+  const DINERO = ['monto_repuestos', 'monto_domicilio'];
+  const pide = (k) => Object.prototype.hasOwnProperty.call(d, k);
+  // En una orden cerrada solo se puede ajustar el detalle del dinero (repuestos y domicilio).
+  if (o.estado === 'cerrada' && Object.keys(d).some((k) => !DINERO.includes(k))) {
+    throw new HttpError(409, 'Esta orden ya está cerrada. Solo puedes ajustar repuestos y domicilio.');
+  }
+  if (o.liquidacion_id && DINERO.some((k) => pide(k) && (validar.monto(d[k]) ?? null) !== (o[k] ?? null))) {
+    throw new HttpError(409, 'Esta orden ya se liquidó al técnico. Anula la liquidación para cambiar sus montos.');
+  }
   // Solo se cambian los campos que vienen; el resto queda como estaba.
   const reglas = {
+    monto_repuestos: (v) => validar.monto(v, 'los repuestos'),
+    monto_domicilio: (v) => validar.monto(v, 'el domicilio'),
     problema: (v) => validar.texto(v, 'el problema o servicio', { min: 3, max: 2000 }),
     direccion: (v) => validar.texto(v, 'la dirección', { max: 160, opcional: true }),
     comuna: (v) => validar.texto(v, 'la comuna', { max: 60, opcional: true }),
@@ -278,9 +295,10 @@ export async function actualizar(request, env, id) {
   if (!cambios.length) return json({ ok: true, cambios: [] });
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE gp_ordenes SET problema = ?, direccion = ?, comuna = ?, fecha_programada = ?, monto_estimado = ?, notas = ?, actualizado_en = ?
+      `UPDATE gp_ordenes SET problema = ?, direccion = ?, comuna = ?, fecha_programada = ?, monto_estimado = ?, notas = ?,
+              monto_repuestos = ?, monto_domicilio = ?, actualizado_en = ?
         WHERE id = ? AND negocio_id = ?`
-    ).bind(c.problema, c.direccion, c.comuna, c.fecha_programada, c.monto_estimado, c.notas, ahoraIso(), o.id, s.negocio.id),
+    ).bind(c.problema, c.direccion, c.comuna, c.fecha_programada, c.monto_estimado, c.notas, c.monto_repuestos, c.monto_domicilio, ahoraIso(), o.id, s.negocio.id),
     evento(env, s.negocio.id, o.id, s.usuario.id, 'edicion', { detalle: `Cambió: ${cambios.join(', ')}` }),
   ]);
   return json({ ok: true, cambios });
@@ -297,6 +315,9 @@ export async function cambiarEstado(request, env, id) {
     throw new HttpError(409, 'Ese cambio de estado no está permitido desde el estado actual.', { campo: 'estado' });
   }
   if (a === 'cancelada' && !nota) throw new HttpError(400, 'Escribe el motivo de la cancelación.', { campo: 'nota' });
+  if (a === 'en_progreso' && o.liquidacion_id) {
+    throw new HttpError(409, 'Esta orden ya se liquidó al técnico. Anula la liquidación para reabrirla.');
+  }
   if (a === 'cerrada' && o.propuesta_estado === 'pendiente') {
     throw new HttpError(409, 'Primero aprueba o rechaza el monto que propuso el técnico.');
   }

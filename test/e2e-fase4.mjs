@@ -87,84 +87,65 @@ r = await subir(new Cliente(), o1, 'antes');
 assert.equal(r.status, 401);
 ok('fotos del trabajo: etapas antes y durante, tipo real revisado, otro negocio y anónimo rechazados');
 
-// 2. Cierre del técnico: exige notas, pago y foto de después; el monto distinto queda por aprobar.
-r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { notas: 'Embrague cambiado', estado_pago: 'pagado', metodo_pago: 'efectivo', monto_cobrado: 50000 });
-assert.equal(r.status, 400, 'sin foto de después'); assert.match(r.data.error, /después/);
-r = await subir(T, o1, 'despues');
-assert.equal(r.status, 201);
-r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { estado_pago: 'pagado', metodo_pago: 'efectivo', monto_cobrado: 50000 });
-assert.equal(r.status, 400, 'sin notas');
-r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { notas: 'Embrague cambiado', estado_pago: 'pagado', metodo_pago: 'efectivo' });
-assert.equal(r.status, 400, 'pagado sin monto cobrado');
-r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, { notas: 'Embrague cambiado y regulado', estado_pago: 'parcial', metodo_pago: 'transferencia', monto_cobrado: 30000, monto_propuesto: 65000 });
-assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.propuesta_estado, 'pendiente');
+// 2. Cierre como en globalprov2: valor base + ítems = total final; notas y pago obligatorios.
+const cierre = (extra = {}) => ({ monto_base: 50000, notas: 'Embrague cambiado', pagado: true, metodo_pago: 'efectivo', ...extra });
+for (const [malo, motivo] of [
+  [{ notas: '' }, 'sin notas'], [{ pagado: undefined }, 'sin decir si pagó'], [{ metodo_pago: undefined }, 'pagó sin método'],
+  [{ pagado: false, metodo_pago: undefined }, 'no pagó sin motivo'], [{ monto_base: 0 }, 'total cero'],
+  [{ items: [{ concepto: '', monto: 1000 }] }, 'ítem sin nombre'],
+]) {
+  r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, cierre(malo));
+  assert.equal(r.status, 400, `${motivo}: ${JSON.stringify(r.data)}`);
+}
+r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, cierre({ items: [{ concepto: 'Repuesto embrague', monto: '$15.000' }, { concepto: 'Mano de obra extra', monto: 5000 }], metodo_pago: 'mercado_pago' }));
+assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.estado, 'cerrada'); assert.equal(r.data.monto_final, 70000);
 r = await T.pedir('GET', `/api/v1/ordenes/${o1}`);
 let o = r.data.orden;
-assert.equal(o.estado, 'completada'); assert.equal(o.cierre_notas, 'Embrague cambiado y regulado'); assert.equal(o.estado_pago, 'parcial');
-assert.equal(o.metodo_pago, 'transferencia'); assert.equal(o.monto_cobrado, 30000); assert.equal(o.monto_propuesto, 65000); assert.equal(o.monto_final, null);
-assert.deepEqual(r.data.fotos.map((f) => f.etapa), ['antes', 'durante', 'despues']);
-assert.equal(r.data.puede_decidir_monto, false); assert.equal(r.data.puede_cerrar_trabajo, false);
-r = await T.pedir('POST', `/api/v1/ordenes/${o1}/monto`, { decision: 'aprobar' });
-assert.equal(r.status, 403, 'el técnico no aprueba su propio monto');
-ok('cierre del técnico: exige notas, pago y foto de después; guarda el pago y deja el monto nuevo por aprobar');
-
-// 3. El dueño no puede cerrar la orden con un monto pendiente; al rechazar queda el estimado.
+assert.equal(o.estado, 'cerrada'); assert.equal(o.monto_base, 50000); assert.equal(o.monto_final, 70000); assert.equal(o.estado_pago, 'pagado');
+assert.equal(o.monto_cobrado, 70000); assert.equal(o.pago_detalle, 'Mercado Pago'); assert.equal(o.propuesta_estado, null);
+assert.deepEqual(r.data.items.map((i) => [i.concepto, i.monto]), [['Repuesto embrague', 15000], ['Mano de obra extra', 5000]]);
+assert.deepEqual(r.data.fotos.map((f) => f.etapa), ['antes', 'durante']);
+assert.equal(r.data.puede_cerrar_trabajo, false); assert.deepEqual(r.data.siguientes, []);
+assert.match(r.data.eventos.at(-1).detalle, /Total \$70\.000/);
 r = await A.pedir('GET', `/api/v1/ordenes/${o1}`);
-assert.equal(r.data.puede_decidir_monto, true);
-r = await A.pedir('POST', `/api/v1/ordenes/${o1}/estado`, { estado: 'cerrada' });
-assert.equal(r.status, 409, 'monto pendiente');
-r = await A.pedir('POST', `/api/v1/ordenes/${o1}/monto`, { decision: 'rechazar' });
-assert.equal(r.status, 200); assert.equal(r.data.monto_final, 50000);
-r = await A.pedir('POST', `/api/v1/ordenes/${o1}/monto`, { decision: 'aprobar' });
-assert.equal(r.status, 409, 'ya se decidió');
-r = await A.pedir('POST', `/api/v1/ordenes/${o1}/estado`, { estado: 'cerrada' });
-assert.equal(r.status, 200);
+assert.equal(r.data.puede_decidir_monto, false, 'no hay nada que aprobar');
+ok('cierre del técnico: valor base más ítems da el total final, sin aprobación; guarda pago, ítems y queda cerrada');
+
+// 3. Orden cerrada: no recibe más fotos ni se vuelve a cerrar.
 r = await subir(T, o1, 'despues');
-assert.equal(r.status, 409, 'no se agregan fotos a una orden cerrada');
-r = await A.pedir('GET', `/api/v1/ordenes/${o1}`);
-assert.equal(r.data.orden.propuesta_estado, 'rechazada'); assert.ok(r.data.eventos.some((e) => /Rechazó el monto/.test(e.detalle || '')));
-ok('monto pendiente bloquea cerrar; rechazar deja el estimado; cerrada no recibe fotos');
+assert.equal(r.status, 409);
+r = await T.pedir('POST', `/api/v1/ordenes/${o1}/cierre`, cierre());
+assert.equal(r.status, 409);
+ok('una orden cerrada no recibe fotos ni se vuelve a cerrar');
 
-// 4. Aprobar el monto propuesto.
+// 4. Cliente que no pagó: queda el pago pendiente con su motivo.
 const o2 = await ordenEnProgreso(40000);
-await subir(T, o2, 'despues');
-r = await T.pedir('POST', `/api/v1/ordenes/${o2}/cierre`, { notas: 'Listo', estado_pago: 'pendiente', monto_propuesto: '$45.000' });
-assert.equal(r.data.propuesta_estado, 'pendiente');
-r = await A.pedir('POST', `/api/v1/ordenes/${o2}/monto`, { decision: 'aprobar' });
-assert.equal(r.data.monto_final, 45000);
+r = await T.pedir('POST', `/api/v1/ordenes/${o2}/cierre`, { monto_base: 40000, notas: 'Listo', pagado: false, motivo_no_pago: 'transferencia_pendiente' });
+assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await A.pedir('GET', `/api/v1/ordenes/${o2}`);
-assert.equal(r.data.orden.estado_pago, 'pendiente'); assert.equal(r.data.orden.metodo_pago, null); assert.equal(r.data.orden.monto_final, 45000);
-ok('aprobar el monto propuesto lo deja como monto final; pago pendiente no pide método');
+assert.equal(r.data.orden.estado_pago, 'pendiente'); assert.equal(r.data.orden.monto_cobrado, 0); assert.equal(r.data.orden.pago_detalle, 'Pago pendiente por transferencia');
+ok('si el cliente no pagó, queda pendiente con el motivo');
 
-// 5. Mismo monto que el estimado: no hay nada que aprobar.
-const o3 = await ordenEnProgreso(30000);
-await subir(T, o3, 'despues');
-r = await T.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, { notas: 'Listo', estado_pago: 'pagado', metodo_pago: 'tarjeta', monto_cobrado: 30000, monto_propuesto: 30000 });
-assert.equal(r.data.propuesta_estado, null);
-r = await A.pedir('GET', `/api/v1/ordenes/${o3}`);
-assert.equal(r.data.orden.monto_final, 30000);
-r = await A.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'cerrada' });
-assert.equal(r.status, 200);
-ok('con el mismo monto que el estimado no queda nada por aprobar y se puede cerrar');
+// 5. Fotos opcionales y cierre desde "en el lugar" por el dueño.
+const x = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Cliente Cierre', telefono: telAzar(71000000) }, problema: 'Revisión', tecnico_id: ana.id });
+const o3 = x.data.orden.id;
+r = await T.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, cierre());
+assert.equal(r.status, 409, 'no se cierra una orden que ni siquiera está en camino');
+for (const e of ['en_camino', 'en_sitio']) await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: e });
+r = await A.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, cierre({ monto_base: 25000 }));
+assert.equal(r.status, 200, JSON.stringify(r.data));
+r = await subir(A, o1, 'despues');
+assert.equal(r.status, 409, 'cerrada');
+ok('las fotos son opcionales y el dueño puede cerrar desde el lugar');
 
-// 6. El dueño puede cerrar el trabajo sin foto y su cambio de monto queda aprobado.
-const o4 = await ordenEnProgreso(20000);
-r = await A.pedir('POST', `/api/v1/ordenes/${o4}/cierre`, { notas: 'Cerrado desde la oficina', estado_pago: 'pagado', metodo_pago: 'efectivo', monto_cobrado: 25000, monto_propuesto: 25000 });
-assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.propuesta_estado, 'aprobada');
-r = await A.pedir('GET', `/api/v1/ordenes/${o4}`);
-assert.equal(r.data.orden.monto_final, 25000);
-r = await subir(A, o4, 'despues');
-assert.equal(r.status, 201); assert.equal(r.data.foto.origen, 'panel');
-ok('el dueño cierra sin foto, su monto queda aprobado y puede subir fotos desde el panel');
-
-// 7. El técnico no toca órdenes que no son suyas ni cierra antes de tiempo.
+// 6. El técnico no cierra ni sube fotos a órdenes ajenas.
 const otra = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Sin técnico', telefono: telAzar(72000000) }, problema: 'Revisión' });
 r = await subir(T, otra.data.orden.id, 'antes');
 assert.equal(r.status, 404);
-r = await T.pedir('POST', `/api/v1/ordenes/${otra.data.orden.id}/cierre`, { notas: 'x x x', estado_pago: 'pendiente' });
+r = await T.pedir('POST', `/api/v1/ordenes/${otra.data.orden.id}/cierre`, cierre());
 assert.equal(r.status, 404);
-r = await A.pedir('POST', `/api/v1/ordenes/${otra.data.orden.id}/cierre`, { notas: 'x x x', estado_pago: 'pendiente' });
-assert.equal(r.status, 409, 'solo se cierra una orden en progreso');
-ok('el técnico no sube fotos ni cierra órdenes ajenas; solo se cierra una orden en progreso');
+r = await B.pedir('POST', `/api/v1/ordenes/${o2}/cierre`, cierre());
+assert.equal(r.status, 404, 'otro negocio');
+ok('el técnico no sube fotos ni cierra órdenes ajenas, y otro negocio tampoco');
 
 console.log(`\nTodas las pruebas de la fase 4 pasaron (${paso}).`);

@@ -216,7 +216,7 @@ export async function abrirOrden(id, aviso = '') {
       <div class="aviso-monto">El técnico propone un monto final de <b>${esc(pesos(o.monto_propuesto))}</b> (estimado ${esc(pesos(o.monto_estimado))}).
         <div class="acciones"><button type="button" class="principal" data-monto="aprobar">Aprobar ${esc(pesos(o.monto_propuesto))}</button><button type="button" data-monto="rechazar">Rechazar</button></div>
       </div>` : ''}
-    ${resumenCierre(o)}
+    ${resumenCierre(o, r.items)}
     ${galeria(r.fotos)}
     <div class="acciones">
       <a href="${linkWhatsApp(o.cliente_telefono)}" target="_blank" rel="noopener">WhatsApp al cliente</a>
@@ -236,6 +236,19 @@ export async function abrirOrden(id, aviso = '') {
       <div class="acciones">${r.siguientes.map((s) => `<button type="button" data-estado="${s}" class="${s === 'cancelada' ? '' : 'principal'}">${esc(textoAccion(o.estado, s))}</button>`).join('')}</div>` : ''}
     <div id="d-msg" class="error" role="alert"></div>
     ${htmlTrabajo(r)}
+    ${r.puede_editar_dinero && ['completada', 'cerrada'].includes(o.estado) ? `
+      <details>
+        <summary>Repuestos y domicilio (para la liquidación del técnico)</summary>
+        <form id="d-dinero" novalidate>
+          <p class="ayuda">Del total final, los repuestos no dan comisión al técnico y el domicilio es 100 % para él.</p>
+          <div class="fila">
+            <div><label for="e-repuestos">Repuestos (CLP)</label><input id="e-repuestos" name="monto_repuestos" inputmode="numeric" value="${o.monto_repuestos ?? ''}"></div>
+            <div><label for="e-domicilio">Domicilio (CLP)</label><input id="e-domicilio" name="monto_domicilio" inputmode="numeric" value="${o.monto_domicilio ?? ''}"></div>
+          </div>
+          <button class="primario" type="submit">Guardar</button>
+        </form>
+      </details>` : ''}
+    ${o.liquidacion_id ? '<p class="ayuda">Esta orden ya se liquidó al técnico.</p>' : ''}
     ${r.puede_editar ? `
       <details>
         <summary>Editar datos de la orden</summary>
@@ -303,6 +316,15 @@ export async function abrirOrden(id, aviso = '') {
       try {
         await api('POST', `/api/v1/ordenes/${o.id}/asignar`, { tecnico_id: null });
         await trasCambio('Se quitó el técnico. La orden quedó sin asignar.');
+      } catch (err) { mostrarError(msg, err); }
+    });
+  }
+  if ($('#d-dinero')) {
+    $('#d-dinero').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('PUT', `/api/v1/ordenes/${o.id}`, datosFormulario(e.target));
+        await trasCambio('Repuestos y domicilio guardados.');
       } catch (err) { mostrarError(msg, err); }
     });
   }

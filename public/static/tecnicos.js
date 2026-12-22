@@ -6,7 +6,21 @@ import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
 let filtro = 'abiertas';
 $('#salir').addEventListener('click', salir);
 
+async function cargarGanancias() {
+  const r = await api('GET', '/api/v1/mis-ganancias');
+  const p = r.por_cobrar;
+  $('#g-cifras').innerHTML = [
+    ['Por cobrar', pesos(p.total)], ['Adelantos', pesos(p.adelantos)], ['Neto a recibir', pesos(p.neto)],
+  ].map(([n, v]) => `<div class="cifra"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join('');
+  $('#g-nota').textContent = `Tu comisión es ${r.comision_porcentaje} % de la mano de obra, más el domicilio. ${p.ordenes} ${p.ordenes === 1 ? 'orden terminada' : 'órdenes terminadas'} por pagar` +
+    (p.por_aprobar ? `, y ${p.por_aprobar} con el monto por revisar.` : '.');
+  $('#g-pagos').innerHTML = r.liquidaciones.length
+    ? r.liquidaciones.map((l) => `<tr><td>${esc(fecha(l.creado_en))}</td><td>${l.ordenes} órdenes</td><td><b>${esc(pesos(l.neto))}</b>${l.total_adelantos ? `<div class="ayuda">menos ${esc(pesos(l.total_adelantos))} de adelantos</div>` : ''}</td></tr>`).join('')
+    : '<tr><td class="vacio">Aún no tienes pagos registrados.</td></tr>';
+}
+
 async function cargar() {
+  cargarGanancias().catch(() => { $('#ganancias').classList.add('oculto'); });
   const r = await api('GET', `/api/v1/ordenes?mias=1&estado=${filtro}`);
   const box = $('#ordenes');
   if (!r.ordenes.length) {
@@ -42,7 +56,7 @@ async function abrir(id, aviso = '') {
       <dt>Monto estimado</dt><dd>${esc(pesos(o.monto_estimado))}</dd>
       ${o.notas ? `<dt>Notas</dt><dd>${esc(o.notas)}</dd>` : ''}
     </dl>
-    ${resumenCierre(o)}
+    ${resumenCierre(o, r.items)}
     ${htmlTrabajo(r)}
     ${galeria(r.fotos)}
     <div class="acciones">

@@ -1,4 +1,4 @@
-// multimecanico247 multi-negocio · Worker principal (fases 1 a 4: acceso, órdenes, Orden Express y cierre del trabajo).
+// multimecanico247 multi-negocio · Worker principal (fases 1 a 5: acceso, órdenes, Orden Express, cierre y finanzas).
 import { errorJson, HttpError, exigirMismoOrigen, conSeguridad } from './lib/http.js';
 import { leerSesion, inicioPara } from './lib/auth.js';
 import * as auth from './routes/auth.js';
@@ -10,6 +10,7 @@ import * as clientes from './routes/clientes.js';
 import * as ordenes from './routes/ordenes.js';
 import * as express from './routes/express.js';
 import * as trabajo from './routes/trabajo.js';
+import * as finanzas from './routes/finanzas.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -58,6 +59,20 @@ const RUTAS = [
   ['POST', '/api/v1/admin/invitaciones/:id/revocar', invitaciones.adminRevocar],
 
   ['GET', '/api/v1/fotos/:id', express.verFoto],
+
+  ['GET', '/api/v1/finanzas/resumen', finanzas.resumen],
+  ['GET', '/api/v1/finanzas/por-liquidar', finanzas.porLiquidar],
+  ['GET', '/api/v1/finanzas/liquidaciones', finanzas.listarLiquidaciones],
+  ['POST', '/api/v1/finanzas/liquidaciones', finanzas.liquidar],
+  ['GET', '/api/v1/finanzas/liquidaciones/:id', finanzas.verLiquidacion],
+  ['POST', '/api/v1/finanzas/liquidaciones/:id/anular', finanzas.anularLiquidacion],
+  ['GET', '/api/v1/finanzas/adelantos', finanzas.listarAdelantos],
+  ['POST', '/api/v1/finanzas/adelantos', finanzas.crearAdelanto],
+  ['POST', '/api/v1/finanzas/adelantos/:id/anular', finanzas.anularAdelanto],
+  ['GET', '/api/v1/finanzas/gastos', finanzas.listarGastos],
+  ['POST', '/api/v1/finanzas/gastos', finanzas.crearGasto],
+  ['DELETE', '/api/v1/finanzas/gastos/:id', finanzas.borrarGasto],
+  ['GET', '/api/v1/mis-ganancias', finanzas.misGanancias],
 
   ['GET', '/api/v1/p/:slug', negocio.publico],
   ['POST', '/api/v1/p/:slug/orden', express.crear],

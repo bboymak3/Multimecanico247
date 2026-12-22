@@ -42,12 +42,20 @@ Plan completo: ver el documento "Plan multi-negocio de globalprov2".
 - Un pedido anónimo no cambia el dueño ni los datos de un vehículo que ya existe: queda un aviso en el historial.
 - Contra abuso: mismo origen, campo trampa para robots, 3 pedidos por celular y 10 por IP por hora.
 
-## Fase 4: fotos del trabajo y cierre
+## Fase 4: fotos del trabajo y cierre (como en globalprov2)
 
-- El técnico sube fotos de antes, durante y después desde su app (una por vez, comprimidas en el teléfono, máx. 30 por orden). El dueño u operador también puede subirlas desde el panel.
-- De "En progreso" a "Completada" se pasa solo con el cierre del trabajo: qué se hizo, estado del pago (pagado, parcial o pendiente), cómo pagó y cuánto. Al técnico se le exige al menos una foto de después.
-- Si el técnico pone un monto final distinto al estimado, queda pendiente: el dueño u operador lo aprueba o lo rechaza (queda el estimado). No se puede cerrar la orden con un monto pendiente. Si el dueño cierra el trabajo, su monto queda aprobado.
-- Migración 0004: etapa de cada foto y columnas del cierre en `gp_ordenes`.
+- El técnico sube fotos del trabajo con **Tomar foto** o **Galería (varias fotos)**, comprimidas en el teléfono (máx. 30 por orden). El dueño u operador también puede subirlas desde el panel. Las fotos son opcionales.
+- **Cerrar la orden** (desde En el lugar, En progreso o Completada): valor del servicio editable, costos adicionales con nombre y precio (botón +), fotos, notas de cierre obligatorias y si el cliente pagó (Sí con su método, o No con el motivo). El **total final** es el valor más los ítems y queda como monto final de la orden, sin aprobación. La orden queda Cerrada.
+- Migraciones 0004 y 0005: etapa de las fotos, datos del cierre, valor base, detalle del pago e ítems (`gp_orden_items`).
+
+## Fase 5: finanzas y liquidaciones
+
+- Pestaña **Finanzas** del panel (solo el dueño), con la regla de globalprov2: el técnico gana su comisión (40 % por defecto, editable por técnico en Equipo) sobre la mano de obra, es decir, el total menos repuestos y domicilio; el domicilio es 100 % para él; los repuestos no dan comisión.
+- **Resumen del mes:** ingresos, cobrado, lo que falta cobrar, pago a técnicos, repuestos, gastos y utilidad estimada, más el detalle por técnico.
+- **Por pagar:** las órdenes terminadas sin liquidar de cada técnico, para marcar cuáles pagar. Al registrar el pago se descuentan sus adelantos; si los adelantos superan lo ganado, se paga 0 y el saldo queda como adelanto pendiente. Un pago se puede anular y sus órdenes y adelantos vuelven a quedar pendientes. Una orden pagada no se paga dos veces ni cambia sus montos.
+- **Adelantos** y **gastos** del negocio por categoría.
+- En la app de técnicos, **Mis ganancias**: lo que tiene por cobrar, sus adelantos y los pagos recibidos.
+- Migración 0005: comisión en `gp_usuarios`, repuestos y domicilio en `gp_ordenes`, y `gp_liquidaciones`, `gp_liquidacion_ordenes`, `gp_adelantos`, `gp_gastos`.
 
 ## Estructura
 
@@ -56,15 +64,17 @@ migrations/0001_acceso.sql   tablas gp_ de negocios, usuarios, sesiones, invitac
 migrations/0002_nucleo.sql   tablas gp_ de clientes, vehículos, contadores, órdenes y eventos de orden
 migrations/0003_express.sql  link de seguimiento, fotos (gp_fotos) y límites de la Orden Express
 migrations/0004_cierre.sql   etapa de las fotos y datos del cierre del trabajo
+migrations/0005_finanzas.sql comisiones, liquidaciones, adelantos, gastos e ítems del cierre
 src/index.js                 rutas de la API y de las pantallas
 src/lib/                     http, contraseñas, sesiones y validaciones (RUT, celular chileno, link)
-src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express, trabajo
+src/routes/                  auth, registro, invitaciones, negocio, admin, clientes, ordenes, express, trabajo, finanzas
 public/_p/                   pantallas (solo se sirven a través de las rutas del Worker)
 public/static/               CSS y JS de las pantallas
 test/e2e.mjs                 prueba de punta a punta de la fase 1 contra wrangler dev
 test/e2e-fase2.mjs           prueba de punta a punta de clientes, vehículos y órdenes
 test/e2e-fase3.mjs           prueba de punta a punta de la Orden Express, fotos y seguimiento
 test/e2e-fase4.mjs           prueba de punta a punta de las fotos del trabajo y el cierre
+test/e2e-fase5.mjs           prueba de punta a punta de finanzas, liquidaciones, adelantos y gastos
 ```
 
 ## Desarrollo local
@@ -82,6 +92,7 @@ BASE=http://127.0.0.1:8787 SA_TOKEN=<token> node test/e2e.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase2.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase3.mjs
 BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase4.mjs
+BASE=http://127.0.0.1:8787 SA_TOKEN=<otro token> node test/e2e-fase5.mjs
 ```
 
 ## Despliegue

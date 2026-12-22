@@ -115,20 +115,17 @@ for (const e of ['en_camino', 'en_sitio', 'en_progreso']) {
   r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: e });
   assert.equal(r.status, 200, `${e}: ${JSON.stringify(r.data)}`);
 }
-r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'completada' });
-assert.equal(r.status, 409, 'a completada se llega con el cierre del trabajo');
-r = await A.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, { notas: 'Batería nueva instalada', estado_pago: 'pagado', metodo_pago: 'efectivo', monto_cobrado: 60000 });
-assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await T.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'cerrada' });
-assert.equal(r.status, 409, 'el técnico no cierra');
+assert.equal(r.status, 409, 'la orden se cierra con el formulario de cierre');
 r = await T.pedir('POST', `/api/v1/ordenes/${o3}/notas`, { texto: 'Se cambió la batería' });
 assert.equal(r.status, 201);
-r = await A.pedir('POST', `/api/v1/ordenes/${o3}/estado`, { estado: 'cerrada' });
-assert.equal(r.status, 200);
+r = await T.pedir('POST', `/api/v1/ordenes/${o3}/cierre`, { monto_base: 60000, notas: 'Batería nueva instalada', pagado: true, metodo_pago: 'efectivo' });
+assert.equal(r.status, 200, JSON.stringify(r.data));
 r = await A.pedir('GET', `/api/v1/ordenes/${o3}`);
 assert.equal(r.data.orden.estado, 'cerrada'); assert.ok(r.data.orden.cerrada_en); assert.deepEqual(r.data.siguientes, []);
-assert.equal(r.data.eventos.filter((e) => e.tipo === 'estado').length, 5); assert.ok(r.data.eventos.some((e) => e.tipo === 'nota'));
-ok('2 técnicos = manual: bandeja sin asignar, asignación, el técnico ve solo lo suyo y avanza; solo el dueño cierra');
+assert.equal(r.data.orden.monto_final, 60000);
+assert.equal(r.data.eventos.filter((e) => e.tipo === 'estado').length, 4); assert.ok(r.data.eventos.some((e) => e.tipo === 'nota'));
+ok('2 técnicos = manual: bandeja sin asignar, asignación, el técnico ve solo lo suyo, avanza y cierra con el formulario');
 
 // 4. Reglas de estados: saltos no permitidos, cancelar con motivo, quitar técnico.
 r = await A.pedir('POST', `/api/v1/ordenes/${o1}/estado`, { estado: 'completada' });
