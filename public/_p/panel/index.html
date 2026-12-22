@@ -38,33 +38,34 @@
             <option value="cancelada">Canceladas</option>
             <option value="todas">Todas</option>
           </select></div>
-        <div><label for="f-q">Buscar</label><input id="f-q" placeholder="N°, cliente, celular o patente" maxlength="60"></div>
+        <div><label for="f-q">Buscar</label><input id="f-q" placeholder="Patente, N°, cliente o celular" maxlength="60"></div>
       </div>
     </section>
 
     <form id="form-orden" class="tarjeta oculto" novalidate>
       <div class="cabecera"><h2>Nueva orden</h2><button type="button" id="cerrar-form" class="chico">Cerrar</button></div>
-      <h3>Cliente</h3>
-      <div class="fila">
-        <div><label for="o-telefono">Celular</label><input id="o-telefono" name="telefono" inputmode="tel" placeholder="+56 9 1234 5678" required></div>
-        <div><label for="o-nombre">Nombre</label><input id="o-nombre" name="nombre" maxlength="80" required></div>
-      </div>
-      <p id="o-cliente-info" class="ayuda"></p>
-      <div class="fila">
-        <div><label for="o-direccion">Dirección del servicio</label><input id="o-direccion" name="direccion" maxlength="160"></div>
-        <div><label for="o-comuna">Comuna</label><input id="o-comuna" name="comuna" maxlength="60"></div>
-      </div>
-      <label for="o-email">Email (opcional)</label><input id="o-email" name="email" type="email">
       <h3>Vehículo</h3>
-      <div id="o-vehiculos" class="chips"></div>
-      <div class="fila">
-        <div><label for="o-patente">Patente</label><input id="o-patente" name="patente" maxlength="10" placeholder="ABCD12"></div>
+            <div class="fila">
+        <div><label for="o-patente">Patente</label><input id="o-patente" name="patente" maxlength="10" placeholder="ABCD12" autocapitalize="characters"></div>
         <div><label for="o-marca">Marca</label><input id="o-marca" name="marca" maxlength="40"></div>
       </div>
       <div class="fila">
         <div><label for="o-modelo">Modelo</label><input id="o-modelo" name="modelo" maxlength="60"></div>
         <div><label for="o-anio">Año</label><input id="o-anio" name="anio" inputmode="numeric" maxlength="4"></div>
       </div>
+      <p id="o-patente-info" class="ayuda">Escribe la patente: si ya la tienes, se completan el vehículo y su cliente.</p>
+      <h3>Cliente</h3>
+      <div class="fila">
+        <div><label for="o-telefono">Celular</label><input id="o-telefono" name="telefono" inputmode="tel" placeholder="+56 9 1234 5678" required></div>
+        <div><label for="o-nombre">Nombre</label><input id="o-nombre" name="nombre" maxlength="80" required></div>
+      </div>
+      <p id="o-cliente-info" class="ayuda"></p>
+      <div id="o-vehiculos" class="chips"></div>
+      <div class="fila">
+        <div><label for="o-direccion">Dirección del servicio</label><input id="o-direccion" name="direccion" maxlength="160"></div>
+        <div><label for="o-comuna">Comuna</label><input id="o-comuna" name="comuna" maxlength="60"></div>
+      </div>
+      <label for="o-email">Email (opcional)</label><input id="o-email" name="email" type="email">
       <h3>Servicio</h3>
       <label for="o-problema">Problema o servicio</label><textarea id="o-problema" name="problema" rows="3" maxlength="2000" required></textarea>
       <div class="fila">
@@ -81,7 +82,7 @@
 
     <section class="tarjeta">
       <div class="tabla-scroll"><table>
-        <thead><tr><th>N°</th><th>Cliente</th><th>Vehículo</th><th>Estado</th><th>Técnico</th><th>Programada</th></tr></thead>
+        <thead><tr><th>N°</th><th>Vehículo</th><th>Cliente</th><th>Estado</th><th>Técnico</th><th>Programada</th></tr></thead>
         <tbody id="lista-ordenes"></tbody>
       </table></div>
     </section>
@@ -90,12 +91,12 @@
   <div id="vista-clientes" class="oculto">
     <section class="tarjeta">
       <h2>Clientes</h2>
-      <label for="c-q">Buscar</label><input id="c-q" placeholder="Nombre, celular o patente" maxlength="60">
+      <label for="c-q">Buscar</label><input id="c-q" placeholder="Patente, nombre o celular" maxlength="60">
     </section>
     <section id="ficha" class="tarjeta oculto"></section>
     <section class="tarjeta">
       <div class="tabla-scroll"><table>
-        <thead><tr><th>Nombre</th><th>Celular</th><th>Patentes</th><th>Órdenes</th></tr></thead>
+        <thead><tr><th>Patentes</th><th>Nombre</th><th>Celular</th><th>Órdenes</th></tr></thead>
         <tbody id="lista-clientes"></tbody>
       </table></div>
     </section>

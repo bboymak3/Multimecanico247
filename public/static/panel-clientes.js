@@ -12,9 +12,9 @@ async function cargarLista() {
   }
   tb.innerHTML = r.clientes.map((c) => `
     <tr class="clic" data-id="${c.id}">
-      <td><b>${esc(c.nombre)}</b>${c.comuna ? `<div class="ayuda">${esc(c.comuna)}</div>` : ''}</td>
+      <td><b>${esc(c.patentes || '—')}</b></td>
+      <td>${esc(c.nombre)}${c.comuna ? `<div class="ayuda">${esc(c.comuna)}</div>` : ''}</td>
       <td>${esc(c.telefono)}</td>
-      <td>${esc(c.patentes || '—')}</td>
       <td>${c.ordenes}</td>
     </tr>`).join('');
 }

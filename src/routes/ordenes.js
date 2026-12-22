@@ -102,16 +102,32 @@ export async function crear(request, env) {
 
   // Se valida todo antes de escribir nada.
   const clienteId = validar.idOpcional(d.cliente_id, 'cliente_id');
-  const datosC = clienteId ? null : datosCliente(d.cliente || {});
   const vehiculoId = validar.idOpcional(d.vehiculo_id, 'vehiculo_id');
   const hayVehiculo = !vehiculoId && d.vehiculo && String(d.vehiculo.patente || '').trim() !== '';
   const datosV = hayVehiculo ? datosVehiculo(d.vehiculo) : null;
+
+  // El cliente se identifica primero por la patente: si el vehículo ya existe en el negocio,
+  // la orden es de su dueño, salvo que se escriba el celular de otra persona (cambio de dueño).
+  let porPatente = null;
+  let datosC = null;
+  if (!clienteId) {
+    const telDado = d.cliente && String(d.cliente.telefono || '').trim() !== '' ? validar.telefono(d.cliente.telefono, 'el celular del cliente') : null;
+    const existente = datosV
+      ? await env.DB.prepare(
+        'SELECT v.cliente_id, c.telefono FROM gp_vehiculos v JOIN gp_clientes c ON c.id = v.cliente_id WHERE v.negocio_id = ? AND v.patente = ?'
+      ).bind(negocioId, datosV.patente).first()
+      : null;
+    if (existente && (!telDado || telDado === existente.telefono)) porPatente = existente.cliente_id;
+    else datosC = datosCliente(d.cliente || {}, { nombreOpcional: true });
+  }
 
   let tecnico = null;
   if (tecnicoPedido) tecnico = await tecnicoValido(env, negocioId, tecnicoPedido);
   else if ((await reglaAsignacion(env, negocioId)).modo === 'automatica') tecnico = await tecnicoUnico(env, negocioId);
 
-  const cliente = clienteId ? await clienteDelNegocio(env, negocioId, clienteId) : await obtenerOCrearCliente(env, negocioId, datosC);
+  const cliente = clienteId || porPatente
+    ? { ...(await clienteDelNegocio(env, negocioId, clienteId || porPatente)), nuevo: false }
+    : await obtenerOCrearCliente(env, negocioId, datosC);
 
   let vehiculo = null;
   if (vehiculoId) {
@@ -153,7 +169,7 @@ export async function crear(request, env) {
   }
   const res = await env.DB.batch(lote);
   const orden = res[1].results[0];
-  return json({ ok: true, orden: { ...orden, tecnico_nombre: tecnico ? tecnico.nombre : null, cliente_nuevo: !!cliente.nuevo } }, 201);
+  return json({ ok: true, orden: { ...orden, tecnico_nombre: tecnico ? tecnico.nombre : null, cliente_nuevo: !!cliente.nuevo, cliente_por_patente: !!porPatente, cliente_nombre: cliente.nombre } }, 201);
 }
 
 export async function listar(request, env) {

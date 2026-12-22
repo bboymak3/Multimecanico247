@@ -6,9 +6,10 @@ import { exigirSesion } from '../lib/auth.js';
 export const PERSONAL = ['dueno', 'operador'];
 
 // Valida los datos de un cliente.
-export function datosCliente(d = {}) {
+// Con nombreOpcional, el nombre solo se exige si el cliente resulta ser nuevo.
+export function datosCliente(d = {}, { nombreOpcional = false } = {}) {
   return {
-    nombre: validar.texto(d.nombre, 'el nombre del cliente', { min: 2, max: 80 }),
+    nombre: validar.texto(d.nombre, 'el nombre del cliente', { min: 2, max: 80, opcional: nombreOpcional }),
     telefono: validar.telefono(d.telefono, 'el celular del cliente'),
     email: validar.email(d.email, 'el email del cliente', { opcional: true }),
     rut: validar.rut(d.rut, 'el RUT del cliente'),
@@ -54,6 +55,7 @@ export async function obtenerOCrearCliente(env, negocioId, datos) {
       .run();
     return { ...existente, email: existente.email || datos.email, direccion: existente.direccion || datos.direccion, comuna: existente.comuna || datos.comuna, nuevo: false };
   }
+  if (!datos.nombre) throw new HttpError(400, 'Falta el nombre del cliente.', { campo: 'nombre' });
   try {
     const r = await env.DB.prepare(
       `INSERT INTO gp_clientes (negocio_id, nombre, telefono, email, rut, direccion, comuna, notas)
@@ -244,7 +246,8 @@ export async function buscarPatente(request, env) {
     return json({ ok: true, vehiculo: null });
   }
   const v = await env.DB.prepare(
-    `SELECT v.id, v.patente, v.marca, v.modelo, v.anio, v.color, c.id AS cliente_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono
+    `SELECT v.id, v.patente, v.marca, v.modelo, v.anio, v.color, c.id AS cliente_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
+            c.email AS cliente_email, c.direccion AS cliente_direccion, c.comuna AS cliente_comuna
        FROM gp_vehiculos v JOIN gp_clientes c ON c.id = v.cliente_id
       WHERE v.negocio_id = ? AND v.patente = ?`
   )

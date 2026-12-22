@@ -69,9 +69,24 @@ r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Otro nombre',
 assert.equal(r.status, 201); assert.equal(r.data.orden.numero, 2); assert.equal(r.data.orden.cliente_nuevo, false);
 r = await A.pedir('GET', '/api/v1/clientes?q=abcd');
 assert.equal(r.data.clientes.length, 1); assert.equal(r.data.clientes[0].ordenes, 2); assert.equal(r.data.clientes[0].nombre, 'María Pérez');
+r = await A.pedir('POST', '/api/v1/ordenes', { vehiculo: { patente: 'abcd-12' }, problema: 'Solo con la patente' });
+assert.equal(r.status, 201, JSON.stringify(r.data)); assert.equal(r.data.orden.cliente_por_patente, true); assert.equal(r.data.orden.cliente_nombre, 'María Pérez');
+const ordenSoloPatente = r.data.orden.id;
+r = await A.pedir('POST', '/api/v1/ordenes', { vehiculo: { patente: 'NUEVA1' }, problema: 'Patente nueva sin cliente' });
+assert.equal(r.status, 400, 'patente nueva exige los datos del cliente');
 r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'X', telefono: '123' }, problema: 'Algo' });
 assert.equal(r.status, 400);
-ok('cliente por celular sin duplicar, búsqueda por patente y nombre, numeración correlativa, validación');
+// Cambio de dueño: la misma patente con el celular de otra persona pasa el vehículo al nuevo cliente.
+const telNuevoDueno = telAzar(83000000);
+r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Nuevo Dueño', telefono: telNuevoDueno }, vehiculo: { patente: 'ABCD12' }, problema: 'Compró el auto' });
+assert.equal(r.status, 201); assert.equal(r.data.orden.cliente_por_patente, false); assert.equal(r.data.orden.cliente_nombre, 'Nuevo Dueño');
+r = await A.pedir('GET', '/api/v1/vehiculos/buscar?patente=ABCD12');
+assert.equal(r.data.vehiculo.cliente_nombre, 'Nuevo Dueño');
+const ordenCambio = r.data.vehiculo.id;
+r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { telefono: telCliente }, vehiculo: { patente: 'ABCD12' }, problema: 'Vuelve la dueña original' });
+assert.equal(r.status, 201); assert.equal(r.data.orden.cliente_nombre, 'María Pérez');
+void ordenCambio; void ordenSoloPatente;
+ok('cliente por patente primero (o por celular), cambio de dueño, sin duplicar, numeración correlativa, validación');
 
 // 3. Con 2 técnicos la orden queda sin asignar; se asigna a mano y el técnico la avanza.
 r = await A.pedir('POST', '/api/v1/negocio/invitaciones', { rol: 'tecnico', nota: 'Juan' });
@@ -79,10 +94,10 @@ const T = new Cliente();
 r = await T.pedir('POST', '/api/v1/registro', { inv: tokenDe(r.data.invitacion.link), usuario: { nombre: 'Juan Técnico', telefono: telAzar(80000000), password: 'tecnico123' } });
 assert.equal(r.status, 201);
 r = await A.pedir('POST', '/api/v1/ordenes', { cliente: { nombre: 'Pedro Soto', telefono: telAzar(81000000) }, problema: 'Batería descargada', fecha_programada: '2026-12-24T10:30' });
-assert.equal(r.data.orden.estado, 'recibida'); assert.equal(r.data.orden.numero, 3);
+assert.equal(r.data.orden.estado, 'recibida'); assert.equal(r.data.orden.numero, 6);
 const o3 = r.data.orden.id;
 r = await A.pedir('GET', '/api/v1/ordenes/resumen');
-assert.equal(r.data.conteo.recibida, 1); assert.equal(r.data.conteo.asignada, 2); assert.equal(r.data.asignacion.modo, 'manual');
+assert.equal(r.data.conteo.recibida, 1); assert.equal(r.data.conteo.asignada, 5); assert.equal(r.data.asignacion.modo, 'manual');
 r = await A.pedir('GET', '/api/v1/ordenes?estado=sin_asignar');
 assert.deepEqual(r.data.ordenes.map((o) => o.id), [o3]);
 r = await A.pedir('GET', `/api/v1/ordenes/${o3}`);
@@ -160,7 +175,7 @@ ok('aislamiento: otro negocio no ve ni cambia órdenes o clientes ajenos, y nume
 
 // 7. Ficha del cliente con vehículos y órdenes; editar cliente y vehículo.
 r = await A.pedir('GET', `/api/v1/clientes/${idCliente}`);
-assert.equal(r.data.vehiculos.length, 1); assert.equal(r.data.ordenes.length, 2);
+assert.equal(r.data.vehiculos.length, 1); assert.equal(r.data.ordenes.length, 4);
 r = await A.pedir('PUT', `/api/v1/clientes/${idCliente}`, { nombre: 'María Pérez Soto', telefono: telCliente, email: 'MARIA@EJEMPLO.CL' });
 assert.equal(r.status, 200);
 r = await A.pedir('POST', `/api/v1/clientes/${idCliente}/vehiculos`, { patente: 'ABCD12' });

@@ -4,6 +4,7 @@ import { NOMBRE_ESTADO, textoAccion, etiquetaEstado, pesos, fechaProgramada, veh
 import { mostrarVista } from './panel.js';
 
 let tecnicos = [];
+let dueno = null; // { telefono } del dueño de la patente encontrada en la orden nueva
 
 // ---------- Bandeja ----------
 async function cargarResumen() {
@@ -42,8 +43,8 @@ async function cargarLista() {
   tb.innerHTML = r.ordenes.map((o) => `
     <tr class="clic" data-id="${o.id}">
       <td><b>#${o.numero}</b></td>
-      <td>${esc(o.cliente_nombre)}<div class="ayuda">${esc(o.cliente_telefono)}</div></td>
       <td>${esc(vehiculoTexto(o))}</td>
+      <td>${esc(o.cliente_nombre)}<div class="ayuda">${esc(o.cliente_telefono)}</div></td>
       <td>${etiquetaEstado(o.estado)}</td>
       <td>${esc(o.tecnico_nombre || '—')}</td>
       <td>${esc(fechaProgramada(o.fecha_programada))}</td>
@@ -83,8 +84,10 @@ export async function abrirFormulario(telefono = '') {
   const f = $('#form-orden');
   f.reset();
   $('#o-cliente-info').textContent = '';
+  $('#o-patente-info').textContent = 'Escribe la patente: si ya la tienes, se completan el vehículo y su cliente.';
   $('#o-vehiculos').innerHTML = '';
   $('#msg-orden').textContent = '';
+  dueno = null;
   f.classList.remove('oculto');
   $('#detalle').classList.add('oculto');
   await cargarTecnicos();
@@ -92,7 +95,7 @@ export async function abrirFormulario(telefono = '') {
     $('#o-telefono').value = telefono;
     await buscarCliente();
   }
-  $('#o-telefono').focus();
+  $('#o-patente').focus();
   f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -100,6 +103,8 @@ let vehiculosCliente = [];
 async function buscarCliente() {
   const tel = $('#o-telefono').value.trim();
   if (tel.replace(/\D/g, '').length < 8) return;
+  if (dueno && tel.replace(/\D/g, '').slice(-8) === dueno.telefono.replace(/\D/g, '').slice(-8)) return;
+  if (dueno) $('#o-patente-info').textContent = 'Este celular es de otra persona: el vehículo pasará a ese cliente.';
   const r = await api('GET', '/api/v1/clientes/buscar?telefono=' + encodeURIComponent(tel));
   if (!r.cliente) {
     $('#o-cliente-info').textContent = 'Cliente nuevo: se guardará con esta orden.';
@@ -133,16 +138,27 @@ $('#o-vehiculos').addEventListener('click', (e) => {
   ponerVehiculo(vehiculosCliente[Number(i)]);
   for (const b of $('#o-vehiculos').querySelectorAll('button')) b.classList.toggle('activa', b === e.target);
 });
+// La patente identifica al cliente: si ya existe, se completan el vehículo y su dueño.
 $('#o-patente').addEventListener('change', async () => {
   const p = $('#o-patente').value.trim();
-  if (p.length < 4) return;
+  dueno = null;
+  if (p.replace(/[^a-z0-9]/gi, '').length < 4) return;
   const r = await api('GET', '/api/v1/vehiculos/buscar?patente=' + encodeURIComponent(p));
-  if (!r.vehiculo) return;
-  if (!$('#o-marca').value) ponerVehiculo(r.vehiculo);
-  const tel = $('#o-telefono').value.replace(/\D/g, '');
-  if (tel && !r.vehiculo.cliente_telefono.endsWith(tel.slice(-8))) {
-    $('#o-cliente-info').textContent = `Esta patente estaba con ${r.vehiculo.cliente_nombre}; pasará a este cliente.`;
+  if (!r.vehiculo) {
+    $('#o-patente-info').textContent = 'Patente nueva: escribe el celular del cliente para buscarlo o crearlo.';
+    return;
   }
+  const v = r.vehiculo;
+  ponerVehiculo(v);
+  dueno = { telefono: v.cliente_telefono };
+  $('#o-telefono').value = v.cliente_telefono;
+  $('#o-nombre').value = v.cliente_nombre;
+  if (!$('#o-direccion').value) $('#o-direccion').value = v.cliente_direccion || '';
+  if (!$('#o-comuna').value) $('#o-comuna').value = v.cliente_comuna || '';
+  if (!$('#o-email').value) $('#o-email').value = v.cliente_email || '';
+  $('#o-patente-info').textContent = `Patente conocida: es de ${v.cliente_nombre}. La orden queda a su nombre.`;
+  $('#o-cliente-info').textContent = 'Si el auto cambió de dueño, escribe el celular del nuevo dueño.';
+  $('#o-vehiculos').innerHTML = '';
 });
 $('#btn-nueva').addEventListener('click', () => abrirFormulario());
 $('#cerrar-form').addEventListener('click', () => $('#form-orden').classList.add('oculto'));
@@ -167,7 +183,7 @@ $('#form-orden').addEventListener('submit', async (e) => {
     e.target.classList.add('oculto');
     $('#f-estado').value = 'abiertas';
     await recargar();
-    await abrirOrden(r.orden.id, `Orden #${r.orden.numero} creada${r.orden.tecnico_nombre ? ` y asignada a ${r.orden.tecnico_nombre}` : ', sin asignar'}.`);
+    await abrirOrden(r.orden.id, `Orden #${r.orden.numero} creada para ${r.orden.cliente_nombre}${r.orden.tecnico_nombre ? ` y asignada a ${r.orden.tecnico_nombre}` : ', sin asignar'}.`);
   } catch (err) {
     mostrarError($('#msg-orden'), err);
   } finally {
