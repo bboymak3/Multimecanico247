@@ -1,4 +1,4 @@
-# globalprov2 multi-negocio
+# Multimecanico247 (globalprov2 multi-negocio)
 
 Cada técnico registra **su propio negocio** y recibe su panel, su app de técnicos y su link de Orden Express.
 Corre en un Cloudflare Worker con la base D1 `generico_db` (todas las tablas con prefijo `gp_`).
@@ -58,4 +58,4 @@ npx wrangler d1 migrations apply DB --remote   # solo si hay migraciones nuevas
 npx wrangler deploy
 ```
 
-También se puede conectar este repositorio en Cloudflare (Workers & Pages → Crear → Importar repositorio) con el comando de despliegue `npx wrangler deploy`.
+También se puede conectar este repositorio en Cloudflare (Workers & Pages → Create → Import a repository) con el comando de despliegue `npx wrangler deploy`. El Worker se llama `multimecanico247`.
