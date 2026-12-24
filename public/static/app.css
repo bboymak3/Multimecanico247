@@ -313,3 +313,26 @@ body.con-franja header.barra { position: static; }
 .mapa-ot .chico { margin-top: 4px; }
 .mapa-popup { max-height: 300px; overflow-y: auto; }
 .leaflet-popup-content .mapa-ot { margin: 6px 0 0; }
+
+/* Letras más gruesas y con trazo, para que se lean bien en el teléfono.
+   El trazo va detrás del relleno (paint-order), así engrosa la letra sin cerrar sus huecos.
+   Los títulos grandes llevan 3 px; el texto chico lleva menos para que las letras no se peguen. */
+:root { --trazo: 1px; }
+body { font-weight: 500; letter-spacing: .01em; }
+/* Cada elemento toma el trazo de su propio tamaño (--trazo se hereda y se resuelve en cada uno). */
+*, ::placeholder { -webkit-text-stroke-width: var(--trazo); paint-order: stroke fill; }
+input, select, textarea { font-weight: 600; }
+button, .acciones a, a.boton, a.boton-wa, .boton-archivo { font-weight: 700; }
+label { font-weight: 700; color: #3a3a3c; }
+th, .etiqueta, .ayuda, .cuando, .cuadro-nota, .cuadro-titulo, .cal-chip, .cal-cab, .cal-num, .mini-cifras span, small, .datos dt, .hoy-fecha { --trazo: .6px; }
+h3, label, .cifra span, .tarjeta-orden .linea { --trazo: .8px; }
+header.barra h1, .tarjeta h2, .hoy-cabecera h2, .cuadro-valor, .total-final b, .cifra b { --trazo: 3px; letter-spacing: .01em; }
+h3 { color: #48484a; }
+::placeholder { color: #6e6e73; opacity: 1; font-weight: 500; }
+
+/* Orden Express: el cliente tiene que ver claro qué escribir en cada casilla. */
+.form-claro label { font-size: 17px; color: var(--texto); }
+.form-claro input, .form-claro select, .form-claro textarea { background: #fff; border-color: #c7c7cc; }
+.form-claro input:focus, .form-claro textarea:focus { border-color: var(--azul); }
+.form-claro .ayuda { color: #48484a; }
+.leaflet-container svg, .leaflet-container svg * { paint-order: normal; }

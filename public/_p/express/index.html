@@ -14,35 +14,35 @@
 <main class="angosto">
   <p id="no-disponible" class="tarjeta oculto">Este link no está disponible.</p>
 
-  <form id="form-express" class="tarjeta oculto" novalidate>
+  <form id="form-express" class="tarjeta oculto form-claro" novalidate>
     <h2>Pide tu servicio</h2>
-    <p class="ayuda">Los campos con * son obligatorios.</p>
+    <p class="ayuda">Los campos con * son obligatorios. El texto gris dentro de cada casilla es solo un ejemplo.</p>
 
     <h3>Tu vehículo</h3>
     <div class="fila">
-      <div><label for="x-patente">Patente *</label><input id="x-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="ABCD12" required></div>
-      <div><label for="x-anio">Año *</label><input id="x-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="2018" required></div>
+      <div><label for="x-patente">Patente *</label><input id="x-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="Ej.: ABCD12" required></div>
+      <div><label for="x-anio">Año *</label><input id="x-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018" required></div>
     </div>
     <div class="fila">
-      <div><label for="x-marca">Marca *</label><input id="x-marca" name="marca" maxlength="40" placeholder="Toyota" required></div>
-      <div><label for="x-modelo">Modelo *</label><input id="x-modelo" name="modelo" maxlength="60" placeholder="Yaris" required></div>
+      <div><label for="x-marca">Marca *</label><input id="x-marca" name="marca" maxlength="40" placeholder="Ej.: Toyota" required></div>
+      <div><label for="x-modelo">Modelo *</label><input id="x-modelo" name="modelo" maxlength="60" placeholder="Ej.: Yaris" required></div>
     </div>
 
     <h3>¿Dónde está el vehículo?</h3>
-    <label for="x-direccion">Dirección *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" required>
-    <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" required>
+    <label for="x-direccion">Dirección *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
+    <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" placeholder="Ej.: Maipú" required>
     <div class="link-copia"><button type="button" id="x-ubicacion">Compartir mi ubicación (opcional)</button><span id="x-ubicacion-msg" class="ayuda"></span></div>
     <input type="hidden" id="x-lat" name="lat"><input type="hidden" id="x-lng" name="lng">
 
     <h3>Tus datos</h3>
-    <label for="x-telefono">Celular *</label><input id="x-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required>
+    <label for="x-telefono">Celular *</label><input id="x-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="Ej.: +56 9 1234 5678" required>
     <div class="fila">
-      <div><label for="x-nombre">Nombre</label><input id="x-nombre" name="nombre" maxlength="80" autocomplete="name"></div>
-      <div><label for="x-email">Email</label><input id="x-email" name="email" type="email" autocomplete="email"></div>
+      <div><label for="x-nombre">Nombre</label><input id="x-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan Pérez"></div>
+      <div><label for="x-email">Email</label><input id="x-email" name="email" type="email" autocomplete="email" placeholder="Ej.: juan@correo.cl"></div>
     </div>
 
     <h3>¿Qué necesitas?</h3>
-    <label for="x-problema">Cuéntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000"></textarea>
+    <label for="x-problema">Cuéntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte, suena al frenar, cambio de aceite…"></textarea>
     <label for="x-fecha">Fecha y hora que te acomoda</label><input id="x-fecha" name="fecha_deseada" type="datetime-local">
 
     <h3>Fotos (opcional)</h3>
