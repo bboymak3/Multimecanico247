@@ -316,7 +316,8 @@ body.con-franja header.barra { position: static; }
 
 /* Letras más gruesas y con trazo, para que se lean bien en el teléfono.
    El trazo va detrás del relleno (paint-order), así engrosa la letra sin cerrar sus huecos.
-   Los títulos grandes llevan 3 px; el texto chico lleva menos para que las letras no se peguen. */
+   Con 3 px las letras se cierran y se vuelven manchas, así que el máximo es 1,5 px en los títulos, 1 px en el texto
+   y menos en el texto chico para que las letras no se peguen. */
 :root { --trazo: 1px; }
 body { font-weight: 500; letter-spacing: .01em; }
 /* Cada elemento toma el trazo de su propio tamaño (--trazo se hereda y se resuelve en cada uno). */
@@ -326,7 +327,7 @@ button, .acciones a, a.boton, a.boton-wa, .boton-archivo { font-weight: 700; }
 label { font-weight: 700; color: #3a3a3c; }
 th, .etiqueta, .ayuda, .cuando, .cuadro-nota, .cuadro-titulo, .cal-chip, .cal-cab, .cal-num, .mini-cifras span, small, .datos dt, .hoy-fecha { --trazo: .6px; }
 h3, label, .cifra span, .tarjeta-orden .linea { --trazo: .8px; }
-header.barra h1, .tarjeta h2, .hoy-cabecera h2, .cuadro-valor, .total-final b, .cifra b { --trazo: 3px; letter-spacing: .01em; }
+header.barra h1, .tarjeta h2, .hoy-cabecera h2, .cuadro-valor, .total-final b, .cifra b { --trazo: 1.5px; font-weight: 700; letter-spacing: .015em; }
 h3 { color: #48484a; }
 ::placeholder { color: #6e6e73; opacity: 1; font-weight: 500; }
 
