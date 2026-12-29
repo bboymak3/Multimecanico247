@@ -5,8 +5,16 @@ $('#salir').addEventListener('click', salir);
 
 const ETIQUETA = { pendiente: 'verde', usada: '', vencida: 'roja', revocada: 'roja', activo: 'verde', suspendido: 'roja' };
 
+let _negociosAdmin = [];
 async function cargarNegocios() {
   const r = await api('GET', '/api/v1/admin/negocios');
+  _negociosAdmin = r.negocios || [];
+  const sel = document.getElementById('wa-elegir');
+  if (sel) {
+    sel.innerHTML = '<option value="">-- Seleccionar negocio --</option>' + _negociosAdmin.map(function(n){
+      return '<option value="' + esc(n.slug) + '">' + esc(n.nombre) + ' (' + esc(n.slug) + ')</option>';
+    }).join('');
+  }
   const tb = $('#negocios');
   tb.innerHTML = r.negocios.length ? '' : '<tr><td colspan="5" class="vacio">Todavía no hay negocios.</td></tr>';
   for (const n of r.negocios) {
@@ -142,6 +150,18 @@ $('#a-qc').addEventListener('input', () => { clearTimeout(esperaC); esperaC = se
 })();
 cargarInvitaciones();
 
+
+document.getElementById('wa-elegir')?.addEventListener('change', function(e) {
+  const n = _negociosAdmin.find(function(x){ return x.slug === e.target.value; });
+  if (!n) return;
+  const set2 = function(id,val){ const el=document.getElementById(id); if(el) el.value = val||''; };
+  set2('wa-negocio', n.nombre || '');
+  set2('wa-tecnico', (n.dueno || '').split(' ')[0] || n.dueno || '');
+  set2('wa-usuario', n.dueno_telefono || n.telefono || (n.dueno_email || ''));
+  set2('wa-clave', n.dueno_telefono || n.telefono || '');
+  set2('wa-slug', n.slug || '');
+  set2('wa-telefono', (n.whatsapp || n.telefono || '').replace(/\D/g,''));
+});
 
 // Envío formal de credenciales por WhatsApp (genera mensaje y abre wa.me).
 const formWaCred = document.getElementById('form-wa-cred');

@@ -24,15 +24,18 @@
     <p class="ayuda">Genera un mensaje formal con credenciales y links del taller para enviarlo por WhatsApp.</p>
     <form id="form-wa-cred" class="form-claro" style="margin-bottom:18px">
       <div class="fila">
+        <div><label for="wa-elegir">Elegir negocio (autocompleta)</label><select id="wa-elegir"><option value="">-- Seleccionar --</option></select></div>
         <div><label for="wa-negocio">Nombre del taller</label><input id="wa-negocio" placeholder="Ej.: Llanocar"></div>
+      </div>
+      <div class="fila">
         <div><label for="wa-tecnico">Nombre técnico/dueño</label><input id="wa-tecnico" placeholder="Ej.: Albeiro"></div>
+        <div><label for="wa-slug">Slug/link del negocio</label><input id="wa-slug" placeholder="Ej.: llanocar"></div>
       </div>
       <div class="fila">
         <div><label for="wa-usuario">Usuario (celular o email)</label><input id="wa-usuario" placeholder="Ej.: +56 9 1234 5678"></div>
         <div><label for="wa-clave">Clave temporal</label><input id="wa-clave" placeholder="Ej.: Taller2026*"></div>
       </div>
       <div class="fila">
-        <div><label for="wa-slug">Slug/link del negocio</label><input id="wa-slug" placeholder="Ej.: llanocar"></div>
         <div><label for="wa-telefono">WhatsApp destino (con código país)</label><input id="wa-telefono" placeholder="Ej.: 56912345678"></div>
       </div>
       <button class="primario" type="submit">Abrir WhatsApp con mensaje</button>
