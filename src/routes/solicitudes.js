@@ -28,7 +28,7 @@ export async function expirarVencidas(env) {
 
 // Solo usuarios de un negocio activo que trabajan en terreno (técnicos) o lo administran
 // (dueño u operador). El administrador general no tiene negocio, así que no participa.
-const NEGOCIOS_SIN_SOLICITUDES_APP = new Set(['tapizadodevolantes']);
+const NEGOCIOS_SIN_SOLICITUDES_APP = new Set(['tapizado-de-volantes']);
 
 function exigirTrabajador(s) {
   if (!s.negocio) throw new HttpError(403, 'No tienes permiso para esta acción.');
