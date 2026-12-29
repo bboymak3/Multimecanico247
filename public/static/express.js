@@ -146,7 +146,7 @@ $('#form-express').addEventListener('submit', async (e) => {
 
 
 // Servicios extra para autolavados (solo estos negocios).
-const SLUGS_AUTOLAVADO = new Set(['optimuscars','carwashhn','carwashhyn','carwash-hn','carwash']);
+function esAutolavadoSlug(sl){ sl=(sl||'').toLowerCase(); return sl.includes('optimus') || sl.includes('carwash') || sl.includes('car-wash') || sl.includes('autolavado'); }
 const SERVICIOS_AUTOLAVADO = [
   'Aspiración / aspirado interior','Limpieza de interiores','Lavado ecológico','Lavado manual','Lavado exprés',
   'Encerado de automóviles','Pulido','Eliminación de rayaduras','Tratamiento con barra de arcilla',
@@ -162,7 +162,7 @@ const SERVICIOS_AUTOLAVADO = [
 function aplicarServiciosPorNegocio() {
   const sel = document.getElementById('x-tipo-servicio');
   if (!sel) return;
-  if (SLUGS_AUTOLAVADO.has(slug.toLowerCase())) {
+  if (esAutolavadoSlug(slug)) {
     const base = '<option value="">Selecciona un servicio (opcional)</option>';
     sel.innerHTML = base + SERVICIOS_AUTOLAVADO.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'+n+'</option>'; }).join('');
   }
