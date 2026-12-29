@@ -17,7 +17,7 @@ const ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O/1/I para l
 
 // Orígenes con permiso para llamar a la API pública: el propio worker y los sitios del directorio.
 export function origenesPermitidos(env) {
-  const propios = new Set(['https://multimecanico247.activo.workers.dev']);
+  const propios = new Set(['https://app.mecanico247.com', 'https://multimecanico247.activo.workers.dev']);
   for (const o of String(env.PUBLICO_ORIGENES || '').split(',')) {
     const s = o.trim();
     if (s) propios.add(s);

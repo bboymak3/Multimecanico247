@@ -1,2 +1,7 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /n/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://app.mecanico247.com/sitemap.xml
