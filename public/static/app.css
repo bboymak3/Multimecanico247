@@ -337,3 +337,18 @@ h3 { color: #48484a; }
 .form-claro input:focus, .form-claro textarea:focus { border-color: var(--azul); }
 .form-claro .ayuda { color: #48484a; }
 .leaflet-container svg, .leaflet-container svg * { paint-order: normal; }
+
+/* ── Solicitudes Express globales y notificaciones push ──────────────────── */
+/* Casilla de urgencia del formulario público y avisos de la app de técnicos. */
+.chk { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 16px; --trazo: .6px; }
+.chk input { width: 22px; height: 22px; accent-color: #dc2626; flex: none; }
+.aviso-urgente { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 12px; font-weight: 700; margin: 8px 0; }
+.centrado { text-align: center; margin: 2px 0; }
+
+/* Tarjeta de cada solicitud abierta en la app de técnicos. */
+.tarjeta-solicitud { cursor: default; }
+.tarjeta-solicitud .problema { display: block; color: #48484a; }
+.tarjeta-solicitud .acciones { margin-top: 10px; }
+.tarjeta-solicitud .aceptar { width: 100%; }
+#solicitudes-express .cabecera h2 { margin: 0; }
+#msg-sol:empty { display: none; }

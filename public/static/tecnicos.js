@@ -1,4 +1,4 @@
-// App de técnicos: sus órdenes asignadas, el detalle y los cambios de estado.
+// App de técnicos: sus órdenes asignadas, el detalle, los cambios de estado y las solicitudes Express.
 import { $, api, esc, fecha, mostrarError, salir, franjaVista } from './comun.js';
 import { etiquetaEstado, pesos, fechaProgramada, vehiculoTexto, linkWhatsApp, linkMapa, textoEvento, galeria, etiquetaOrigen, resumenCierre, htmlMensajes } from './ordenes-comun.js';
 import { htmlTrabajo, conectarTrabajo } from './trabajo-comun.js';
@@ -6,6 +6,147 @@ import { crearCalendario, TIPOS } from './agenda-comun.js';
 
 let filtro = 'abiertas';
 $('#salir').addEventListener('click', salir);
+
+// ── Solicitudes Express globales (del directorio mecanico247) ─
+
+function hace(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return 'ahora mismo';
+  if (min < 60) return `hace ${min} min`;
+  return fecha(iso);
+}
+
+async function cargarSolicitudes() {
+  const box = $('#solicitudes');
+  try {
+    const r = await api('GET', '/api/v1/tecnicos/solicitudes');
+    actualizarBotonPush();
+    if (!r.solicitudes.length) {
+      box.innerHTML = '<p class="vacio">No hay solicitudes abiertas ahora mismo. Cuando un cliente pida un servicio en el directorio, aparecerá aquí y te llegará la notificación.</p>';
+      return;
+    }
+    box.innerHTML = r.solicitudes.map((s) => `
+      <div class="tarjeta-orden tarjeta-solicitud" data-id="${s.id}">
+        <b>${s.urgencia ? '🚨 URGENTE · ' : ''}${esc(s.tipo_servicio || 'Servicio')}</b>
+        <span class="linea">${esc(s.comuna)} · ${esc(s.patente)}${s.marca || s.modelo ? ' · ' + esc([s.marca, s.modelo].filter(Boolean).join(' ')) : ''}</span>
+        ${s.problema ? `<span class="linea problema">${esc(s.problema)}</span>` : ''}
+        <span class="linea cuando">${hace(s.creado_en)} · vence ${fecha(s.expira_en)}</span>
+        <div class="acciones"><button type="button" class="primario aceptar" data-aceptar="${s.id}">Aceptar y crear mi orden</button></div>
+      </div>`).join('');
+    const destacada = new URLSearchParams(location.search).get('solicitud');
+    if (destacada) {
+      const el = box.querySelector(`[data-id="${CSS.escape(destacada)}"]`);
+      if (el) {
+        el.style.outline = '3px solid #dc2626';
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  } catch (err) {
+    box.innerHTML = `<p class="vacio">No se pudieron cargar las solicitudes.</p>`;
+  }
+}
+
+async function aceptarSolicitud(id, boton) {
+  if (boton) boton.disabled = true;
+  try {
+    const r = await api('POST', `/api/v1/tecnicos/solicitudes/${id}/aceptar`, {});
+    const o = r.orden;
+    $('#msg-sol').className = 'exito';
+    $('#msg-sol').textContent = `¡Orden #${o.numero} creada para ti! Cliente: ${o.cliente} · ${o.direccion}, ${o.comuna}. Te llamamos si escribió teléfono: ${o.telefono}.`;
+    // La URL de la notificación llega como <worker>/n/<slug>/tecnicos/?orden=<id>
+    if (o.app) {
+      history.replaceState(null, '', o.app);
+      const ordenId = new URL(o.app, location.origin).searchParams.get('orden');
+      if (ordenId) setTimeout(() => abrir(Number(ordenId)), 600);
+    }
+    await cargarSolicitudes();
+  } catch (err) {
+    $('#msg-sol').className = 'error';
+    $('#msg-sol').textContent = err.message;
+    if (String(err.message).includes('tomó') || String(err.message).includes('disponible')) await cargarSolicitudes();
+    else if (boton) boton.disabled = false;
+  }
+}
+
+$('#solicitudes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-aceptar]');
+  if (b) aceptarSolicitud(Number(b.dataset.aceptar), b);
+});
+
+// ── Notificaciones push en este teléfono (Android/iOS/escritorio) ─
+
+function b64urlAUint8(b64) {
+  const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function actualizarBotonPush() {
+  const btn = $('#push-btn');
+  const msg = $('#push-msg');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    btn.textContent = 'Avisos no disponibles';
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    btn.textContent = 'Avisos bloqueados';
+    btn.disabled = true;
+    msg.classList.remove('oculto');
+    msg.textContent = 'Activa las notificaciones de multimecanico247 en los ajustes del navegador.';
+    return;
+  }
+  if (Notification.permission !== 'granted') return; // el botón queda en "Activar avisos"
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      btn.textContent = 'Avisos activos ✓';
+      btn.disabled = true;
+      msg.classList.remove('oculto');
+      msg.textContent = 'Recibirás las solicitudes nuevas en este teléfono.';
+    }
+  } catch { /* sin service worker todavía */ }
+}
+
+async function activarPush() {
+  const btn = $('#push-btn');
+  const msg = $('#push-msg');
+  btn.disabled = true;
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('Este navegador no soporta notificaciones push.');
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') throw new Error('No diste permiso para las notificaciones. Sin problema: las solicitudes igual aparecen en la lista.');
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    const c = await api('GET', '/api/v1/tecnicos/push/clave');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlAUint8(c.vapid) });
+    }
+    await api('POST', '/api/v1/tecnicos/push/suscribir', { subscription: sub.toJSON() });
+    btn.textContent = 'Avisos activos ✓';
+    msg.classList.remove('oculto');
+    msg.textContent = 'Listo: recibirás las solicitudes nuevas en este teléfono, aunque la app esté cerrada.';
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Activar avisos';
+    msg.classList.remove('oculto');
+    msg.textContent = err.message;
+  }
+}
+
+$('#push-btn').addEventListener('click', activarPush);
+
+// El service worker avisa cuando se acepta una solicitud desde la notificación.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.tipo === 'solicitud-aceptada') { cargarSolicitudes(); cargar(); }
+    if (e.data && e.data.tipo === 'abrir-solicitud') cargarSolicitudes();
+  });
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 async function cargarGanancias() {
   const r = await api('GET', '/api/v1/mis-ganancias');
@@ -112,6 +253,10 @@ $('#recargar').addEventListener('click', cargar);
   franjaVista(r.vista);
   $('#hola').textContent = `Hola, ${r.usuario.nombre.split(' ')[0]}`;
   await cargar();
+  cargarSolicitudes();
+  // Si se llegó con ?orden=<id> (desde una notificación aceptada), abre esa orden directo.
+  const pedirOrden = new URLSearchParams(location.search).get('orden');
+  if (pedirOrden) abrir(Number(pedirOrden));
   crearCalendario($('#t-cal'), {
     vista: 'lista',
     cargar: (desde, hasta) => api('GET', `/api/v1/agenda?desde=${desde}&hasta=${hasta}`),

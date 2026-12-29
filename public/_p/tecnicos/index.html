@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>App de técnicos · multimecanico247</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/static/icones/icono-192.png">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -15,6 +17,15 @@
 <main class="angosto">
   <section id="lista">
     <div class="cabecera"><h2 id="hola">Mis órdenes</h2><button type="button" id="recargar" class="chico">Actualizar</button></div>
+
+    <section class="tarjeta" id="solicitudes-express">
+      <div class="cabecera"><h2>Solicitudes Express</h2><button type="button" id="push-btn" class="chico">Activar avisos</button></div>
+      <p class="ayuda">Pedidos del directorio Mecánico247 que llegan a todos los técnicos conectados. El primero que acepta se queda con la orden.</p>
+      <div id="solicitudes"><p class="vacio">Cargando…</p></div>
+      <p class="ayuda oculto" id="push-msg"></p>
+      <div id="msg-sol" class="error" role="alert"></div>
+    </section>
+
     <div class="chips">
       <button type="button" data-filtro="abiertas" class="activa">Por hacer</button>
       <button type="button" data-filtro="todas">Todas</button>

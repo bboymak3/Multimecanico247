@@ -13,6 +13,8 @@ import * as trabajo from './routes/trabajo.js';
 import * as finanzas from './routes/finanzas.js';
 import * as restablecer from './routes/restablecer.js';
 import * as agenda from './routes/agenda.js';
+import * as publico from './routes/publico.js';
+import * as solicitudes from './routes/solicitudes.js';
 import { servirEstatico } from './lib/estaticos.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
@@ -98,7 +100,20 @@ const RUTAS = [
   ['GET', '/api/v1/p/:slug', negocio.publico],
   ['POST', '/api/v1/p/:slug/orden', express.crear],
   ['GET', '/api/v1/p/:slug/seguimiento/:token', express.seguimiento],
+
+  // Solicitudes Express globales del directorio: el cliente pide desde mecanico247,
+  // todos los técnicos reciben la notificación push y el primero que acepta gana la orden.
+  ['POST', '/api/v1/publico/solicitudes', publico.crear],
+  ['GET', '/api/v1/publico/seguimiento', publico.seguimiento],
+  ['GET', '/api/v1/tecnicos/solicitudes', solicitudes.listar],
+  ['POST', '/api/v1/tecnicos/solicitudes/:id/aceptar', solicitudes.aceptar],
+  ['GET', '/api/v1/tecnicos/push/clave', solicitudes.clavePush],
+  ['POST', '/api/v1/tecnicos/push/suscribir', solicitudes.suscribir],
+  ['POST', '/api/v1/tecnicos/push/borrar', solicitudes.borrarPush],
 ];
+
+// Rutas públicas sin sesión: se llaman desde el sitio del directorio y responden con CORS acotado.
+const RUTAS_PUBLICAS = new Set(['/api/v1/publico/solicitudes', '/api/v1/publico/seguimiento']);
 
 function coincide(patron, ruta) {
   const a = patron.split('/');
@@ -119,7 +134,13 @@ function coincide(patron, ruta) {
 }
 
 async function api(request, env, ruta) {
-  exigirMismoOrigen(request);
+  // Preflight del navegador para las rutas públicas con CORS.
+  if (request.method === 'OPTIONS' && [...RUTAS_PUBLICAS].some((p) => ruta.startsWith(p))) {
+    return publico.preflight(request, env);
+  }
+  // Las rutas públicas validan ellas mismas el origen (lista cerrada de dominios propios);
+  // el resto de la API exige el mismo origen (protección CSRF de siempre).
+  if (!RUTAS_PUBLICAS.has(ruta)) exigirMismoOrigen(request);
   let rutaExiste = false;
   for (const [metodo, patron, fn] of RUTAS) {
     const params = coincide(patron, ruta);
@@ -147,6 +168,18 @@ function aLogin(request) {
 }
 
 async function paginas(request, env, ruta) {
+  // Formulario público de solicitud de servicio (desde el directorio mecanico247).
+  if (ruta === '/solicitud' || ruta === '/solicitud/') {
+    if (ruta === '/solicitud') return redirigir(request, '/solicitud/');
+    return pantalla(request, env, 'solicitud');
+  }
+
+  // Seguimiento público por patente o código: /seguimiento/?patente=ABCD12
+  if (ruta === '/seguimiento' || ruta === '/seguimiento/') {
+    if (ruta === '/seguimiento') return redirigir(request, '/seguimiento/' + new URL(request.url).search);
+    return pantalla(request, env, 'seguimiento-express');
+  }
+
   // Seguimiento público de una Orden Express: /n/<slug>/seguimiento/<token>/
   const sg = ruta.match(/^\/n\/([a-z0-9-]{3,40})\/seguimiento\/([A-Za-z0-9_-]{20,40})\/?$/);
   if (sg) {
@@ -226,6 +259,21 @@ export default {
       console.error('Error en página:', err && err.stack ? err.stack : err);
       return new Response('Ocurrió un error. Intenta de nuevo.', { status: 500 });
     }
+  },
+
+  // Cron: expira las solicitudes que nadie aceptó y limpia el registro anti-abuso.
+  async scheduled(event, env) {
+    const ahora = new Date().toISOString();
+    const r = await env.DB.prepare(
+      "UPDATE gp_solicitudes SET estado = 'expirada' WHERE estado IN ('recibida', 'notificada') AND expira_en < ?"
+    ).bind(ahora).run();
+    if (r.meta.changes) {
+      await env.DB.prepare(
+        "INSERT INTO gp_solicitud_eventos (solicitud_id, evento, detalle) SELECT id, 'expirada', 'Ningún técnico la aceptó a tiempo' FROM gp_solicitudes WHERE estado = 'expirada' AND expira_en < ? AND id NOT IN (SELECT solicitud_id FROM gp_solicitud_eventos WHERE evento = 'expirada')"
+      ).bind(ahora).run();
+    }
+    const { limpiarIntentos } = await import('./lib/push.js');
+    await limpiarIntentos(env);
   },
 };
 

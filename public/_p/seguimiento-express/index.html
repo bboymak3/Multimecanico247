@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<title>Estado de tu solicitud · Mecánico247</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="barra"><h1>Seguimiento de tu solicitud</h1></header>
+<main class="angosto">
+  <form id="buscar" class="tarjeta form-claro" novalidate>
+    <h2>Consulta tu solicitud</h2>
+    <p class="ayuda">Escribe la patente de tu vehículo (o el código SOL que te dimos) y verás el estado de tu solicitud y de tu orden de trabajo.</p>
+    <label for="b-patente">Patente</label>
+    <input id="b-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="Ej.: ABCD12">
+    <p class="ayuda centrado">o</p>
+    <label for="b-codigo">Código de seguimiento</label>
+    <input id="b-codigo" name="codigo" maxlength="20" autocapitalize="characters" placeholder="Ej.: SOL-XXXXXX">
+    <button class="primario" type="submit">Buscar</button>
+    <div id="msg-buscar" class="error" role="alert"></div>
+  </form>
+
+  <section class="tarjeta oculto" id="caja">
+    <h2 id="caja-titulo"></h2>
+    <div id="caja-contenido"></div>
+    <p class="ayuda" id="caja-aviso">Esta página se actualiza sola cada 30 segundos.</p>
+  </section>
+</main>
+<script type="module" src="/static/seguimiento-express.js"></script>
+</body>
+</html>
