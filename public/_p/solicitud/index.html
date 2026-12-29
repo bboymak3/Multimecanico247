@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Solicitar servicio · Mecánico247</title>
+<title>Solicitar servicio Â· MecÃ¡nico247</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -14,43 +14,43 @@
 <main class="angosto">
   <form id="form-solicitud" class="tarjeta form-claro" novalidate>
     <h2>Pide tu servicio Express</h2>
-    <p class="ayuda">Tu pedido le llega en segundos a todos los técnicos conectados. El primero que lo acepte se queda con el trabajo y verás su nombre aquí mismo. Los campos con * son obligatorios.</p>
+    <p class="ayuda">Tu pedido le llega en segundos a todos los tÃ©cnicos conectados. El primero que lo acepte se queda con el trabajo y verÃ¡s su nombre aquÃ­ mismo. Los campos con * son obligatorios.</p>
 
-    <h3>¿Qué necesitas?</h3>
+    <h3>Â¿QuÃ© necesitas?</h3>
     <label for="s-tipo">Tipo de servicio *</label>
     <select id="s-tipo" name="tipo_servicio" required>
-      <option value="Mecánico a domicilio">Mecánico a domicilio</option>
-      <option value="Electromecánico">Electromecánico (eléctrico)</option>
-      <option value="Grúa">Grúa / traslado</option>
-      <option value="Diagnóstico y scanner">Diagnóstico y scanner</option>
-      <option value="Frenos y suspensión">Frenos y suspensión</option>
-      <option value="Batería y partida">Batería y partida</option>
+      <option value="MecÃ¡nico a domicilio">MecÃ¡nico a domicilio</option>
+      <option value="ElectromecÃ¡nico">ElectromecÃ¡nico (elÃ©ctrico)</option>
+      <option value="GrÃºa">GrÃºa / traslado</option>
+      <option value="DiagnÃ³stico y scanner">DiagnÃ³stico y scanner</option>
+      <option value="Frenos y suspensiÃ³n">Frenos y suspensiÃ³n</option>
+      <option value="BaterÃ­a y partida">BaterÃ­a y partida</option>
       <option value="Aire acondicionado">Aire acondicionado</option>
       <option value="Otro">Otro</option>
     </select>
-    <label class="chk"><input type="checkbox" id="s-urgencia" name="urgencia" value="1"> Es URGENTE (no parto, quedé en la calle)</label>
-    <label for="s-problema">Cuéntanos el problema</label>
-    <textarea id="s-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte en la mañana y suena un clic al girar la llave…"></textarea>
+    <label class="chk"><input type="checkbox" id="s-urgencia" name="urgencia" value="1"> Es URGENTE (no parto, quedÃ© en la calle)</label>
+    <label for="s-problema">CuÃ©ntanos el problema</label>
+    <textarea id="s-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte en la maÃ±ana y suena un clic al girar la llaveâ€¦"></textarea>
 
-    <h3>Tu vehículo</h3>
+    <h3>Tu vehÃ­culo</h3>
     <div class="fila">
       <div><label for="s-patente">Patente *</label><input id="s-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="Ej.: ABCD12" required></div>
-      <div><label for="s-anio">Año</label><input id="s-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018"></div>
+      <div><label for="s-anio">AÃ±o</label><input id="s-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018"></div>
     </div>
     <div class="fila">
       <div><label for="s-marca">Marca</label><input id="s-marca" name="marca" maxlength="40" placeholder="Ej.: Toyota"></div>
       <div><label for="s-modelo">Modelo</label><input id="s-modelo" name="modelo" maxlength="60" placeholder="Ej.: Yaris"></div>
     </div>
 
-    <h3>¿Dónde está el vehículo?</h3>
-    <label for="s-direccion">Dirección *</label><input id="s-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
-    <label for="s-comuna">Comuna *</label><input id="s-comuna" name="comuna" maxlength="60" placeholder="Ej.: Maipú" required>
-    <div class="link-copia"><button type="button" id="s-ubicacion">Compartir mi ubicación (opcional)</button><span id="s-ubicacion-msg" class="ayuda"></span></div>
+    <h3>Â¿DÃ³nde estÃ¡ el vehÃ­culo?</h3>
+    <label for="s-direccion">DirecciÃ³n *</label><input id="s-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
+    <label for="s-comuna">Comuna *</label><input id="s-comuna" name="comuna" maxlength="60" placeholder="Ej.: MaipÃº" required>
+    <div class="link-copia"><button type="button" id="s-ubicacion">Compartir mi ubicaciÃ³n (opcional)</button><span id="s-ubicacion-msg" class="ayuda"></span></div>
     <input type="hidden" id="s-lat" name="lat"><input type="hidden" id="s-lng" name="lng">
 
     <h3>Tus datos</h3>
-    <label for="s-telefono">Celular *</label><input id="s-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="Ej.: +56 9 1234 5678" required>
-    <label for="s-nombre">Nombre</label><input id="s-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan Pérez">
+    <label for="s-telefono">Celular *</label><input id="s-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="Ej.: 9 1234 5678" required>
+    <label for="s-nombre">Nombre</label><input id="s-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan PÃ©rez">
 
     <div class="trampa" aria-hidden="true"><label for="s-sitio">No llenar</label><input id="s-sitio" name="sitio_web" tabindex="-1" autocomplete="off"></div>
     <button class="primario" type="submit" id="enviar">Enviar solicitud</button>
@@ -58,14 +58,15 @@
   </form>
 
   <section id="listo" class="tarjeta oculto">
-    <h2>¡Solicitud enviada!</h2>
+    <h2>Â¡Solicitud enviada!</h2>
     <p id="listo-texto"></p>
     <div class="acciones">
       <a id="listo-seguimiento" class="principal" href="/">Ver el estado de mi solicitud</a>
     </div>
-    <p class="ayuda">Guarda este link para revisar tu solicitud más tarde. También puedes consultarla escribiendo tu patente en la página de seguimiento.</p>
+    <p class="ayuda">Guarda este link para revisar tu solicitud mÃ¡s tarde. TambiÃ©n puedes consultarla escribiendo tu patente en la pÃ¡gina de seguimiento.</p>
   </section>
 </main>
 <script type="module" src="/static/solicitud-publica.js"></script>
 </body>
 </html>
+
