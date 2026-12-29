@@ -7,6 +7,7 @@ import { json, HttpError, ipDe, ahoraIso, leerJson } from '../lib/http.js';
 import { validar } from '../lib/validar.js';
 import { coordenadas } from '../lib/servicio.js';
 import { notificarNuevaSolicitud } from '../lib/push.js';
+import { expirarVencidas } from './solicitudes.js';
 
 const LIMITE_IP_HORA = 10;
 const LIMITE_TEL_HORA = 3;
@@ -153,6 +154,7 @@ export async function crear(request, env) {
 // Solo datos seguros para el cliente: estado, fechas, comuna y el nombre del negocio
 // y del técnico cuando ya fue aceptada. Ni dirección, ni teléfono, ni apellidos.
 export async function seguimiento(request, env) {
+  await expirarVencidas(env); // vence las que nadie aceptó, para que el cliente vea el estado real
   const p = new URL(request.url).searchParams;
   const codigo = p.get('codigo') ? validar.texto(p.get('codigo'), 'el código', { min: 6, max: 20 }) : null;
   const patente = p.get('patente') ? validar.patente(p.get('patente')) : null;

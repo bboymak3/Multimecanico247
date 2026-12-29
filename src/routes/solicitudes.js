@@ -11,6 +11,21 @@ import { insertarOrden, tecnicoUnico } from './ordenes.js';
 import { obtenerOCrearCliente, PERSONAL } from './clientes.js';
 import { notificarTomada, clavesVapid } from '../lib/push.js';
 
+// Vence las solicitudes que nadie aceptó a tiempo. Se llama al consultarlas
+// (app de técnicos, seguimiento del cliente, aceptar y el cron): sin depender de
+// un cron propio, la lista y el seguimiento siempre ven el estado real.
+export async function expirarVencidas(env) {
+  const ahora = ahoraIso();
+  const r = await env.DB.prepare(
+    "UPDATE gp_solicitudes SET estado = 'expirada' WHERE estado IN ('recibida', 'notificada') AND expira_en < ?"
+  ).bind(ahora).run();
+  if (!r.meta.changes) return 0;
+  await env.DB.prepare(
+    "INSERT INTO gp_solicitud_eventos (solicitud_id, evento, detalle) SELECT id, 'expirada', 'Ningún técnico la aceptó a tiempo' FROM gp_solicitudes WHERE estado = 'expirada' AND id NOT IN (SELECT solicitud_id FROM gp_solicitud_eventos WHERE evento = 'expirada')"
+  ).run();
+  return r.meta.changes;
+}
+
 // Solo usuarios de un negocio activo que trabajan en terreno (técnicos) o lo administran
 // (dueño u operador). El administrador general no tiene negocio, así que no participa.
 function exigirTrabajador(s) {
@@ -24,6 +39,7 @@ function exigirTrabajador(s) {
 export async function listar(request, env) {
   const s = await exigirSesion(env, request);
   exigirTrabajador(s);
+  await expirarVencidas(env);
   const r = await env.DB.prepare(`
     SELECT s.id, s.codigo, s.patente, s.marca, s.modelo, s.anio, s.comuna, s.tipo_servicio,
            s.problema, s.urgencia, s.creado_en, s.expira_en,
@@ -40,6 +56,7 @@ export async function aceptar(request, env, id) {
   const s = await exigirSesion(env, request);
   exigirTrabajador(s);
   const sid = validar.entero(id, 'la solicitud');
+  await expirarVencidas(env);
 
   const s0 = await env.DB.prepare('SELECT * FROM gp_solicitudes WHERE id = ?').bind(sid).first();
   if (!s0 || ['aceptada'].includes(s0.estado)) {

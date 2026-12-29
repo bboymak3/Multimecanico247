@@ -261,19 +261,15 @@ export default {
     }
   },
 
-  // Cron: expira las solicitudes que nadie aceptó y limpia el registro anti-abuso.
+  // Cron (si algún día se agrega un trigger): vence las solicitudes sin aceptación
+  // y limpia el registro anti-abuso. Hoy el vencimiento corre perezosamente al
+  // consultar (ver expirarVencidas en routes/solicitudes.js).
   async scheduled(event, env) {
-    const ahora = new Date().toISOString();
-    const r = await env.DB.prepare(
-      "UPDATE gp_solicitudes SET estado = 'expirada' WHERE estado IN ('recibida', 'notificada') AND expira_en < ?"
-    ).bind(ahora).run();
-    if (r.meta.changes) {
-      await env.DB.prepare(
-        "INSERT INTO gp_solicitud_eventos (solicitud_id, evento, detalle) SELECT id, 'expirada', 'Ningún técnico la aceptó a tiempo' FROM gp_solicitudes WHERE estado = 'expirada' AND expira_en < ? AND id NOT IN (SELECT solicitud_id FROM gp_solicitud_eventos WHERE evento = 'expirada')"
-      ).bind(ahora).run();
-    }
+    const { expirarVencidas } = await import('./routes/solicitudes.js');
+    const vencidas = await expirarVencidas(env);
     const { limpiarIntentos } = await import('./lib/push.js');
     await limpiarIntentos(env);
+    console.log('cron: solicitudes vencidas:', vencidas);
   },
 };
 

@@ -3,9 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Cron: expira las solicitudes Express que ningún técnico aceptó a tiempo (10 minutos).
-[triggers]
-crons = ["*/2 * * * *"]
+# Vencimiento de solicitudes: sin cron propio (la cuenta usa el tope del plan gratuito),
+# las solicitudes vencen al consultarlas (app de técnicos, seguimiento del cliente y aceptar).
 
 [assets]
 directory = "./public"
