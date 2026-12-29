@@ -7,6 +7,7 @@ import { exigirSesion } from '../lib/auth.js';
 import { insertarOrden, tecnicoUnico } from './ordenes.js';
 import { coordenadas } from '../lib/servicio.js';
 import { obtenerOCrearCliente } from './clientes.js';
+import { registrarLeadCompleto } from '../lib/leads.js';
 
 export const TIPOS_FOTO = ['frontal', 'trasera', 'izquierda', 'derecha', 'tablero', 'otra'];
 const MAX_FOTOS = 8;
@@ -161,6 +162,23 @@ export async function crear(request, env, slug) {
   }
 
   const origen = new URL(request.url).origin;
+  // Registro opcional en directorio (descuento/cliente) y webhook externo; no bloquea.
+  registrarLeadCompleto(env, {
+    fuente: 'orden_express_negocio',
+    tipo: 'orden_express_link',
+    negocio_slug: negocio.slug,
+    nombre: nombre || null,
+    telefono,
+    email: email || null,
+    patente: patente || null,
+    marca: marca || null,
+    modelo: modelo || null,
+    direccion,
+    comuna,
+    problema,
+    orden_numero: orden.numero,
+  }).catch(() => {});
+
   return json({
     ok: true,
     orden: { numero: orden.numero, fotos: guardadas, seguimiento: `${origen}/n/${negocio.slug}/seguimiento/${orden.token_seguimiento}/` },

@@ -106,7 +106,10 @@ export function resumenCierre(o, items = []) {
 
 export function etiquetaOrigen(o) {
   if (o.origen !== 'express') return '';
-  return ` <span class="etiqueta">Orden Express${o.n_fotos ? ' · ' + o.n_fotos + ' fotos' : ''}</span>`;
+  // Las que vienen de la app/directorio global (solicitud aceptada) se identifican aparte.
+  // Las antiguas (link propio del negocio) conservan el nombre "Orden Express" para no romper nada.
+  const etiqueta = o.solicitud_codigo ? 'Orden/Servicio/app' : 'Orden Express';
+  return ` <span class="etiqueta">${etiqueta}${o.n_fotos ? ' · ' + o.n_fotos + ' fotos' : ''}</span>`;
 }
 
 // Botones que abren WhatsApp con el mensaje ya escrito. Nada se envía solo.

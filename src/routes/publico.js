@@ -8,6 +8,7 @@ import { validar } from '../lib/validar.js';
 import { coordenadas } from '../lib/servicio.js';
 import { notificarNuevaSolicitud } from '../lib/push.js';
 import { expirarVencidas } from './solicitudes.js';
+import { registrarLeadCompleto } from '../lib/leads.js';
 
 const LIMITE_IP_HORA = 10;
 const LIMITE_TEL_HORA = 3;
@@ -142,6 +143,22 @@ export async function crear(request, env) {
   }
 
   const origen = new URL(request.url).origin;
+  // Registro opcional en directorio (descuento/cliente) y webhook externo; no bloquea.
+  registrarLeadCompleto(env, {
+    fuente: 'directorio_global',
+    tipo: 'solicitud_express_app',
+    nombre: datos.nombre || null,
+    telefono,
+    email: datos.email || null,
+    patente: datos.patente || null,
+    marca: datos.marca || null,
+    modelo: datos.modelo || null,
+    direccion: datos.direccion,
+    comuna: datos.comuna,
+    problema: datos.problema || null,
+    codigo_solicitud: s.codigo,
+  }).catch(() => {});
+
   return json({
     ok: true,
     codigo: s.codigo,
