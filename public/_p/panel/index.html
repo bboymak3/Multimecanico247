@@ -21,6 +21,7 @@
     <button type="button" data-vista="mapa">Mapa</button>
     <button type="button" data-vista="clientes">Clientes</button>
     <button type="button" data-vista="finanzas" class="solo-dueno">Finanzas</button>
+    <button type="button" data-vista="trabajo">Mi trabajo</button>
     <button type="button" data-vista="negocio">Mi negocio</button>
   </nav>
 
@@ -208,6 +209,41 @@
       <h2>Liquidaciones pagadas</h2>
       <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Técnico</th><th>Órdenes</th><th>Neto pagado</th><th>Estado</th><th></th></tr></thead><tbody id="fz-historial"></tbody></table></div>
     </section>
+  </div>
+
+  <div id="vista-trabajo" class="oculto">
+    <section id="tm-lista">
+      <div class="cabecera"><h2 id="tm-hola">Mis órdenes</h2><button type="button" id="tm-recargar" class="chico">Actualizar</button></div>
+
+      <section class="tarjeta" id="tm-solicitudes-express">
+        <div class="cabecera"><h2>Solicitudes Express</h2><button type="button" id="tm-push-btn" class="chico">Activar avisos</button></div>
+        <p class="ayuda">Pedidos del directorio Mecánico247 que llegan a todos los técnicos conectados. El primero que acepta se queda con la orden.</p>
+        <div id="tm-solicitudes"><p class="vacio">Cargando…</p></div>
+        <p class="ayuda oculto" id="tm-push-msg"></p>
+        <div id="tm-msg-sol" class="error" role="alert"></div>
+      </section>
+
+      <div class="chips">
+        <button type="button" data-filtro="abiertas" class="activa">Por hacer</button>
+        <button type="button" data-filtro="todas">Todas</button>
+      </div>
+      <div id="tm-ordenes"></div>
+
+      <section class="tarjeta" id="tm-agenda">
+        <h2>Mi agenda</h2>
+        <p class="ayuda">Tus órdenes con fecha y los eventos del negocio para ti o para todo el equipo.</p>
+        <div id="tm-t-cal"></div>
+      </section>
+
+      <section class="tarjeta" id="tm-ganancias">
+        <h2>Mis ganancias</h2>
+        <div class="cifras" id="tm-g-cifras"></div>
+        <p class="ayuda" id="tm-g-nota"></p>
+        <details><summary>Pagos recibidos</summary><div class="tabla-scroll"><table><tbody id="tm-g-pagos"></tbody></table></div></details>
+      </section>
+      <p class="ayuda" id="tm-pie">Abre una orden para ver sus datos, subir fotos y completarla cuando termines.</p>
+    </section>
+    <section id="tm-detalle" class="tarjeta oculto"></section>
   </div>
 
   <div id="vista-negocio" class="oculto">

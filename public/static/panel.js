@@ -109,11 +109,38 @@ $('#form-negocio').addEventListener('submit', async (e) => {
 
 // Pestañas del panel: Inicio, Órdenes, Agenda, Mapa, Clientes, Finanzas y Mi negocio.
 let vistaActual = 'inicio';
+let moduloTecnico = null;
+const VISTAS = ['inicio', 'ordenes', 'agenda', 'mapa', 'clientes', 'finanzas', 'trabajo', 'negocio'];
+
+async function asegurarModuloTecnico() {
+  if (moduloTecnico) return moduloTecnico;
+  const { montarModuloTecnico } = await import('./tecnicos-modulo.js');
+  moduloTecnico = montarModuloTecnico({ root: document, prefijo: 'tm-', standalone: false });
+  await moduloTecnico.iniciar();
+  return moduloTecnico;
+}
+
 export function mostrarVista(nombre) {
   if (nombre === vistaActual) return;
   vistaActual = nombre;
   for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === nombre);
-  for (const v of ['inicio', 'ordenes', 'agenda', 'mapa', 'clientes', 'finanzas', 'negocio']) $('#vista-' + v).classList.toggle('oculto', v !== nombre);
+  for (const v of VISTAS) {
+    const el = $('#vista-' + v);
+    if (el) el.classList.toggle('oculto', v !== nombre);
+  }
+  if (nombre === 'trabajo') asegurarModuloTecnico().catch((err) => console.error('modulo tecnico', err));
   document.dispatchEvent(new CustomEvent('vista', { detail: nombre }));
 }
 for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => mostrarVista(b.dataset.vista));
+
+// Deep-link: ?vista=trabajo&orden=123 (desde notificación / enlace directo)
+(() => {
+  const p = new URLSearchParams(location.search);
+  const vista = p.get('vista');
+  if (vista === 'trabajo') {
+    vistaActual = 'trabajo';
+    for (const b of document.querySelectorAll('.pestanas button')) b.classList.toggle('activa', b.dataset.vista === 'trabajo');
+    for (const v of VISTAS) { const el = $('#vista-' + v); if (el) el.classList.toggle('oculto', v !== 'trabajo'); }
+    asegurarModuloTecnico().catch((err) => console.error('modulo tecnico', err));
+  }
+})();

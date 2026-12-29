@@ -168,13 +168,23 @@ export async function enviarPush(env, sub, datos, { ttl = TTL_SUGERIDO, urgencia
 // (dueño u operador) de negocios activos, con al menos un dispositivo registrado.
 async function destinosSolicitudes(env) {
   const r = await env.DB.prepare(`
-    SELECT s.endpoint, s.p256dh, s.auth, u.id AS usuario_id, n.slug AS negocio_slug
+    SELECT s.endpoint, s.p256dh, s.auth, u.id AS usuario_id, u.rol AS usuario_rol, n.slug AS negocio_slug
       FROM gp_push_subs s
       JOIN gp_usuarios u ON u.id = s.usuario_id AND u.activo = 1
       JOIN gp_negocios n ON n.id = u.negocio_id AND n.estado = 'activo'
      WHERE u.es_tecnico = 1 OR u.rol IN ('dueno', 'operador')
   `).all();
   return r.results || [];
+}
+
+function urlAppDestino(d, params = '') {
+  const base = d.usuario_rol === 'tecnico'
+    ? `/n/${d.negocio_slug}/tecnicos/`
+    : `/n/${d.negocio_slug}/?vista=trabajo`;
+  if (!params) return base;
+  return d.usuario_rol === 'tecnico'
+    ? `/n/${d.negocio_slug}/tecnicos/?${params}`
+    : `/n/${d.negocio_slug}/?vista=trabajo&${params}`;
 }
 
 // Notifica una solicitud nueva a todos los técnicos activos.
@@ -189,7 +199,7 @@ export async function notificarNuevaSolicitud(env, s) {
       id: s.id,
       titulo: s.urgencia ? 'Solicitud URGENTE de servicio' : 'Nueva solicitud de servicio',
       cuerpo: `${cuerpo} · ${s.patente}`,
-      url: `/n/${d.negocio_slug}/tecnicos/?solicitud=${s.id}`,
+      url: urlAppDestino(d, `solicitud=${s.id}`),
     }, { ttl: 600 });
     if (aceptada) ok++;
   }
@@ -204,7 +214,7 @@ export async function notificarTomada(env, s, ganadorUsuarioId, negocioNombre) {
       t: 'tomada',
       titulo: 'Solicitud ya tomada',
       cuerpo: `La solicitud ${s.codigo} (${s.comuna}) la tomó ${negocioNombre}.`,
-      url: `/n/${d.negocio_slug}/tecnicos/`,
+      url: urlAppDestino(d),
     }, { ttl: 0, urgencia: 'normal' });
   }
 }

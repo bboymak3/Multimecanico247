@@ -126,7 +126,9 @@ export async function aceptar(request, env, id) {
       codigo: s0.codigo,
       orden: {
         numero: orden.numero,
-        app: `/n/${s.negocio.slug}/tecnicos/?orden=${orden.id}`,
+        app: s.usuario.rol === 'tecnico'
+          ? `/n/${s.negocio.slug}/tecnicos/?orden=${orden.id}`
+          : `/n/${s.negocio.slug}/?vista=trabajo&orden=${orden.id}`,
         seguimiento: `${origen}/n/${s.negocio.slug}/seguimiento/${orden.token_seguimiento}/`,
         seguimiento_cliente: `${origen}/seguimiento/?codigo=${encodeURIComponent(s0.codigo)}`,
         cliente: cliente.nombre,
