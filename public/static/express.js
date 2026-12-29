@@ -47,7 +47,8 @@ $('#slots').addEventListener('change', async (e) => {
     fotos.set(tipo, await comprimir(archivo));
     $('#msg').textContent = '';
   } catch (err) { $('#msg').textContent = err.message; }
-  pintarSlots();
+  aplicarServiciosPorNegocio();
+    pintarSlots();
 });
 $('#slots').addEventListener('click', (e) => {
   const tipo = e.target.dataset && e.target.dataset.quitar;
@@ -142,3 +143,40 @@ $('#form-express').addEventListener('submit', async (e) => {
     $('#no-disponible').classList.remove('oculto');
   }
 })();
+
+
+// Servicios extra para autolavados (solo estos negocios).
+const SLUGS_AUTOLAVADO = new Set(['optimuscars','carwashhn','carwashhyn','carwash-hn','carwash']);
+const SERVICIOS_AUTOLAVADO = [
+  'Aspiración / aspirado interior','Limpieza de interiores','Lavado ecológico','Lavado manual','Lavado exprés',
+  'Encerado de automóviles','Pulido','Eliminación de rayaduras','Tratamiento con barra de arcilla',
+  'Limpieza de alfombras','Tintorería / tapicería','Limpieza de motor','Desinfección / sanitización',
+  'Servicio a domicilio','Servicio dominical','Detalle automotriz (detailing)',
+  'Sellado cerámico de pintura','Wrapping y vinil personalizado','Cambio/instalación de parabrisas',
+  'Pulido y restauración de focos','Reparación y pulido de vidrios','Láminas de seguridad certificadas',
+  'Cambio de vidrios laterales y ventanillas','Cambio de parabrisas/lunetas',
+  'Aire acondicionado: carga y sanitización','Desabolladura y pintura','Pintura y personalización de llantas',
+  'Mecánica ligera y mantención preventiva','Paneles LED e iluminación automotriz',
+  'Lavado de furgones/camiones/buses','Otro'
+];
+function aplicarServiciosPorNegocio() {
+  const sel = document.getElementById('x-tipo-servicio');
+  if (!sel) return;
+  if (SLUGS_AUTOLAVADO.has(slug.toLowerCase())) {
+    const base = '<option value="">Selecciona un servicio (opcional)</option>';
+    sel.innerHTML = base + SERVICIOS_AUTOLAVADO.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'+n+'</option>'; }).join('');
+  }
+}
+
+// Grúa: si el cliente indica que no da partida / batería, ofrecer contacto directo.
+function abrirGruaSiCorresponde() {
+  const sel = document.getElementById('x-tipo-servicio');
+  const v = (sel && sel.value ? sel.value : '').toLowerCase();
+  const problema = (document.getElementById('x-problema')?.value || '').toLowerCase();
+  if (v.includes('no da partida') || v.includes('bater') || problema.includes('no da partida') || problema.includes('no parte')) {
+    document.getElementById('modal-grua')?.classList.remove('oculto');
+  }
+}
+document.getElementById('x-tipo-servicio')?.addEventListener('change', abrirGruaSiCorresponde);
+document.getElementById('cerrar-grua')?.addEventListener('click', function(){ document.getElementById('modal-grua')?.classList.add('oculto'); });
+document.getElementById('modal-grua')?.addEventListener('click', function(e){ if (e.target && e.target.id === 'modal-grua') document.getElementById('modal-grua')?.classList.add('oculto'); });

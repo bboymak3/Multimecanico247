@@ -42,7 +42,21 @@
     </div>
 
     <h3>Â¿QuÃ© necesitas?</h3>
-    <label for="x-problema">CuÃ©ntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte, suena al frenar, cambio de aceiteâ€¦"></textarea>
+        <label for="x-tipo-servicio">Tipo de servicio</label>
+    <select id="x-tipo-servicio" name="tipo_servicio">
+      <option value="">Selecciona una opción (opcional)</option>
+      <option value="Mecánico a domicilio">Mecánico a domicilio</option>
+      <option value="Electromecánico">Electromecánico (eléctrico)</option>
+      <option value="Diagnóstico y scanner">Diagnóstico y scanner</option>
+      <option value="Frenos y suspensión">Frenos y suspensión</option>
+      <option value="Batería y partida">Batería y partida</option>
+      <option value="No da partida">No da partida</option>
+      <option value="Aire acondicionado">Aire acondicionado</option>
+      <option value="Neumáticos">Neumáticos</option>
+      <option value="Grúa / traslado">Grúa / traslado</option>
+      <option value="Otro">Otro</option>
+    </select>
+<label for="x-problema">CuÃ©ntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte, suena al frenar, cambio de aceiteâ€¦"></textarea>
     <label for="x-fecha">Fecha y hora que te acomoda</label><input id="x-fecha" name="fecha_deseada" type="datetime-local">
 
     <h3>Fotos (opcional)</h3>
@@ -67,6 +81,16 @@
     </div>
     <p class="ayuda">Guarda este link para revisar tu pedido mÃ¡s tarde.</p>
   </section>
+  <div id="modal-grua" class="modal oculto" aria-hidden="true">
+    <div class="modal-caja tarjeta">
+      <h3>¿Quieres contactar a una grúa?</h3>
+      <p>Si tu vehículo no da partida o necesitas traslado, puedes llamar a nuestra grúa ahora.</p>
+      <div class="acciones" style="display:flex;gap:10px;flex-wrap:wrap">
+        <a id="btn-llamar-grua" class="boton primario" href="tel:+56996144538">Llamar grúa (+56 9 9614 4538)</a>
+        <button type="button" id="cerrar-grua" class="boton">Seguir sin llamar</button>
+      </div>
+    </div>
+  </div>
 </main>
 <script type="module" src="/static/express.js"></script>
 </body>

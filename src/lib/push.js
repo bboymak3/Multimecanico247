@@ -172,7 +172,8 @@ async function destinosSolicitudes(env) {
       FROM gp_push_subs s
       JOIN gp_usuarios u ON u.id = s.usuario_id AND u.activo = 1
       JOIN gp_negocios n ON n.id = u.negocio_id AND n.estado = 'activo'
-     WHERE u.es_tecnico = 1 OR u.rol IN ('dueno', 'operador')
+     WHERE (u.es_tecnico = 1 OR u.rol IN ('dueno', 'operador'))
+       AND COALESCE(n.slug, '') NOT IN ('tapizadodevolantes')
   `).all();
   return r.results || [];
 }

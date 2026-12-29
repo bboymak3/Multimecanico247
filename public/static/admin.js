@@ -141,3 +141,29 @@ $('#a-qc').addEventListener('input', () => { clearTimeout(esperaC); esperaC = se
   await Promise.all([cargarOrdenes(), cargarClientes()]);
 })();
 cargarInvitaciones();
+
+
+// Envío formal de credenciales por WhatsApp (genera mensaje y abre wa.me).
+const formWaCred = document.getElementById('form-wa-cred');
+formWaCred?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = (id) => (document.getElementById(id)?.value || '').trim();
+  const negocio = v('wa-negocio');
+  const tecnico = v('wa-tecnico');
+  const usuario = v('wa-usuario');
+  const clave = v('wa-clave');
+  const slug = v('wa-slug').replace(/^\/+|\/+$/g,'');
+  const tel = v('wa-telefono').replace(/D/g,'');
+  if (!negocio || !slug || !tel) { alert('Falta nombre del taller, slug o WhatsApp destino.'); return; }
+  const base = 'https://app.mecanico247.com';
+  const panel = base + '/n/' + encodeURIComponent(slug) + '/';
+  const express = panel + 'orden-express/';
+  const msg = 'Hola ' + (tecnico || '') + ' 👋\n' +
+    'Este es el nuevo sistema creado para *' + negocio + '*.' + '\n\n' +
+    '*Acceso al panel:* ' + panel + '\n' +
+    '*Usuario:* ' + (usuario || '(tu usuario)') + '\n' +
+    '*Contrasena:* ' + (clave || '(la que definas)') + '\n\n' +
+    '*Tu link de Orden Express (para clientes):* ' + express + '\n\n' +
+    'Cualquier duda te ayudo.';
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+});

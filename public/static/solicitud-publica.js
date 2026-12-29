@@ -45,3 +45,24 @@ form.addEventListener('submit', async (e) => {
     boton.disabled = false;
   }
 });
+
+
+// Grúa: si el cliente indica que no da partida / batería, ofrecer contacto directo.
+const tipoSel = document.getElementById('s-tipo');
+const modalGrua = document.getElementById('modal-grua');
+const cerrarGrua = document.getElementById('cerrar-grua');
+function abrirGruaSiCorresponde() {
+  const v = (tipoSel?.value || '').toLowerCase();
+  if (v.includes('no da partida') || v.includes('bater')) {
+    modalGrua?.classList.remove('oculto');
+    modalGrua?.setAttribute('aria-hidden', 'false');
+  }
+}
+tipoSel?.addEventListener('change', abrirGruaSiCorresponde);
+cerrarGrua?.addEventListener('click', () => {
+  modalGrua?.classList.add('oculto');
+  modalGrua?.setAttribute('aria-hidden', 'true');
+});
+modalGrua?.addEventListener('click', (e) => {
+  if (e.target === modalGrua) cerrarGrua?.click();
+});
