@@ -255,7 +255,16 @@ export default {
       conCookie.headers.append('Set-Cookie', cookie);
       return conCookie;
     } catch (err) {
-      if (ruta.startsWith('/api/')) return errorJson(err);
+      if (ruta.startsWith('/api/')) {
+        const r = errorJson(err);
+        // Errores de rutas públicas con CORS para que el directorio pueda leerlos.
+        const origen = request.headers.get('Origin');
+        if (RUTAS_PUBLICAS.has(ruta) && origen && publico.origenesPermitidos(env).has(origen)) {
+          r.headers.set('Access-Control-Allow-Origin', origen);
+          r.headers.append('Vary', 'Origin');
+        }
+        return r;
+      }
       console.error('Error en página:', err && err.stack ? err.stack : err);
       return new Response('Ocurrió un error. Intenta de nuevo.', { status: 500 });
     }
