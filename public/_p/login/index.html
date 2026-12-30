@@ -3,31 +3,289 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#d70015">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="robots" content="noindex">
-<title>Iniciar sesión · multimecanico247</title>
-  <link rel="icon" href="/static/icones/icono-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="/static/icones/icono-192.png">
-  <link rel="stylesheet" href="/static/app.css">
+<meta name="robots" content="index, follow">
+<title>Multimecánico 247 · Aplicación para talleres mecánicos</title>
+<meta name="description" content="Multimecánico 247 es la aplicación para gestionar tu taller mecánico: órdenes de trabajo, agenda, técnicos, clientes, vehículos, finanzas y solicitudes Express en un solo lugar.">
+<link rel="canonical" href="https://app.mecanico247.com/login/">
+<meta property="og:title" content="Multimecánico 247 · Aplicación para talleres mecánicos">
+<meta property="og:description" content="Órdenes de trabajo, agenda, técnicos, clientes, finanzas y solicitudes Express en una sola aplicación para tu taller.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://app.mecanico247.com/login/">
+<link rel="icon" href="/static/icones/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/icones/icono-192.png">
+<link rel="stylesheet" href="/static/app.css?v=2">
 </head>
-<body>
-<header class="barra"><h1>multimecanico247</h1></header>
-<main class="angosto">
-  <form class="tarjeta" id="form-login" novalidate>
-    <h2 id="titulo-login">Iniciar sesión</h2>
-    <p id="para" class="ayuda oculto"></p>
-    <label for="usuario">Email o celular</label>
-    <input id="usuario" name="usuario" autocomplete="username" required>
-    <label for="password">Contraseña</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <button class="primario" type="submit">Entrar</button>
-    <div id="msg" class="error" role="alert"></div>
-  </form>
-  <p class="vacio">¿No tienes cuenta? El acceso es solo con invitación.</p>
-  <p class="vacio" style="margin-top:-4px"><a class="boton" href="https://ensantiago.mecanico247.com/unirse/" target="_blank" rel="noopener">Pedir invitación</a></p>
+<body class="landing-body">
+<header class="landing-header">
+  <div class="landing-wrap landing-header-inner">
+    <a class="landing-brand" href="/login/">
+      <img src="/static/icones/icono-192.png" alt="Logo Multimecánico 247" width="40" height="40">
+      <span>Multimecánico <b>247</b></span>
+    </a>
+    <nav class="landing-nav" aria-label="Navegación principal">
+      <a href="#funciones">Funciones</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#preguntas">Preguntas</a>
+      <a class="landing-nav-btn" href="#acceso">Iniciar sesión</a>
+    </nav>
+  </div>
+</header>
+
+<main class="landing">
+  <section class="landing-hero">
+    <div class="landing-wrap landing-hero-grid">
+      <div class="landing-hero-copy">
+        <span class="landing-eyebrow">Aplicación para talleres mecánicos y electromecánicos</span>
+        <h1>Gestiona tu taller completo desde una sola aplicación</h1>
+        <p class="landing-lead">Multimecánico 247 reúne órdenes de trabajo, agenda, técnicos, clientes, vehículos, finanzas y solicitudes de servicio en un solo lugar. Tus clientes piden su servicio, tu equipo se organiza y tú ves el estado real del negocio.</p>
+        <div class="landing-hero-actions">
+          <a class="landing-btn landing-btn-primary" href="#acceso">Iniciar sesión</a>
+          <a class="landing-btn landing-btn-ghost" href="https://ensantiago.mecanico247.com/unirse/" target="_blank" rel="noopener">Pedir invitación</a>
+        </div>
+        <ul class="landing-checks">
+          <li>Acceso por invitación para talleres</li>
+          <li>Funciona en celular, tablet y computador</li>
+          <li>Información separada y protegida para cada negocio</li>
+        </ul>
+      </div>
+
+      <div class="landing-login-wrap" id="acceso">
+        <form class="tarjeta landing-login-card" id="form-login" novalidate>
+          <div class="landing-login-head">
+            <span class="landing-login-tag">Acceso privado</span>
+            <h2 id="titulo-login">Iniciar sesión</h2>
+            <p id="para" class="ayuda oculto"></p>
+          </div>
+          <label for="usuario">Email o celular</label>
+          <input id="usuario" name="usuario" autocomplete="username" required>
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="primario" type="submit">Entrar</button>
+          <div id="msg" class="error" role="alert"></div>
+        </form>
+        <p class="landing-login-help">¿Aún no tienes cuenta? El acceso es solo con invitación. <a href="https://ensantiago.mecanico247.com/unirse/" target="_blank" rel="noopener">Solicítala aquí</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-strip" aria-label="Resumen de la aplicación">
+    <div class="landing-wrap landing-strip-grid">
+      <div class="landing-strip-item"><strong>Órdenes</strong><span>Del ingreso al cierre, con historial y fotos.</span></div>
+      <div class="landing-strip-item"><strong>Agenda</strong><span>Vistas por día, semana, mes y mapa.</span></div>
+      <div class="landing-strip-item"><strong>Equipo</strong><span>Panel del dueño y app para técnicos.</span></div>
+      <div class="landing-strip-item"><strong>Clientes</strong><span>Solicitudes Express y seguimiento en línea.</span></div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="funciones">
+    <div class="landing-wrap">
+      <div class="landing-section-head">
+        <span class="landing-eyebrow">Qué puedes hacer</span>
+        <h2>Todo lo que necesita tu taller, en una sola aplicación</h2>
+        <p>Desde que entra un vehículo hasta que se cobra el trabajo: Multimecánico 247 ordena la operación diaria para que no dependas de cuadernos, mensajes sueltos ni planillas separadas.</p>
+      </div>
+      <div class="landing-grid landing-grid-3">
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v4H9zM9 12h6M9 16h4"/></svg></span>
+          <h3>Órdenes de trabajo</h3>
+          <p>Crea y edita órdenes con patente, vehículo, cliente, servicios, notas y fotos. Cada cambio queda en el historial y el estado siempre está claro.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+          <h3>Agenda y mapa</h3>
+          <p>Programa órdenes y eventos en vistas de día, semana, mes o lista. Revisa en el mapa tus trabajos y la ubicación GPS de tus técnicos.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6a3 3 0 0 1 0 6M17 14c2.3.5 4 2.5 4 5"/></svg></span>
+          <h3>Técnicos y equipo</h3>
+          <p>Invita a tu equipo, define roles y asigna trabajos de forma automática o manual. Cada técnico ve sus órdenes en su propia app y recibe avisos push.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 16l1-5 2-3h8l2 3 1 5v3h-2v-2H7v2H5z"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg></span>
+          <h3>Clientes y vehículos</h3>
+          <p>Guarda una ficha por cliente y patente, con el historial de servicios y datos del vehículo. Encuentra todo al instante cuando vuelve el auto.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg></span>
+          <h3>Solicitudes Express</h3>
+          <p>Recibe solicitudes de conductores desde Mecánico247 con comuna, patente y problema. El primero en aceptar toma el trabajo y lo transforma en orden.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>
+          <h3>Seguimiento en línea</h3>
+          <p>Tu cliente consulta el estado de su servicio con su patente o código de seguimiento. Menos llamadas preguntando y más confianza en el proceso.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="14" r="3.5"/></svg></span>
+          <h3>Fotos y cierre de trabajo</h3>
+          <p>Sube fotos del vehículo y del trabajo desde el celular. Al cerrar registra lo realizado, el valor, repuestos, forma de pago y conformidad del cliente.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <h3>Finanzas y ganancias</h3>
+          <p>Controla ingresos, cobros pendientes, gastos, adelantos, comisiones y liquidaciones. Cada técnico ve en su app lo que tiene por cobrar y lo ya pagado.</p>
+        </article>
+        <article class="landing-card">
+          <span class="landing-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span>
+          <h3>Mensajes de WhatsApp listos</h3>
+          <p>Abre WhatsApp con el mensaje ya escrito para avisar al cliente o al técnico: orden recibida, técnico en camino, trabajo terminado o recordatorio de pago.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section landing-section-alt">
+    <div class="landing-wrap">
+      <div class="landing-section-head">
+        <span class="landing-eyebrow">Una plataforma, tres experiencias</span>
+        <h2>Pensada para el dueño, para el técnico y para tu cliente</h2>
+        <p>Cada persona ve solo lo que necesita, conectada a la misma información del taller.</p>
+      </div>
+      <div class="landing-grid landing-grid-3">
+        <article class="landing-panel-card">
+          <span class="landing-panel-tag">Dueño y operador</span>
+          <h3>Panel del taller</h3>
+          <p>Tu centro de control: resumen del día, órdenes, agenda, mapa, clientes, equipo y finanzas. Úsalo desde el computador o el celular.</p>
+          <ul class="landing-list">
+            <li>Tablero con lo que pasa hoy</li>
+            <li>Filtros por técnico, estado y fecha</li>
+            <li>Permisos para dueño, operador y técnico</li>
+          </ul>
+        </article>
+        <article class="landing-panel-card">
+          <span class="landing-panel-tag">Equipo en terreno</span>
+          <h3>App de técnicos</h3>
+          <p>Cada técnico entra desde su celular y ve sus órdenes asignadas, su agenda y los avisos de trabajos nuevos.</p>
+          <ul class="landing-list">
+            <li>Llamar, WhatsApp y cómo llegar</li>
+            <li>Tomar fotos y cerrar la orden</li>
+            <li>Revisar sus ganancias y adelantos</li>
+          </ul>
+        </article>
+        <article class="landing-panel-card">
+          <span class="landing-panel-tag">Para tus clientes</span>
+          <h3>Orden Express y seguimiento</h3>
+          <p>Comparte tu link de solicitud para que el cliente pida un servicio con fotos y ubicación. Después sigue el estado sin crear una cuenta.</p>
+          <ul class="landing-list">
+            <li>Formulario público con fotos guiadas</li>
+            <li>Link de seguimiento sin datos privados</li>
+            <li>Solicitudes globales desde el directorio</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="como-funciona">
+    <div class="landing-wrap">
+      <div class="landing-section-head">
+        <span class="landing-eyebrow">Cómo empezar</span>
+        <h2>Tu taller operando con Multimecánico 247 en cuatro pasos</h2>
+      </div>
+      <ol class="landing-steps">
+        <li>
+          <span class="landing-step-num">1</span>
+          <div><h3>Solicita tu invitación</h3><p>Completa el formulario de unión con los datos de tu taller. El acceso se entrega de forma personalizada.</p></div>
+        </li>
+        <li>
+          <span class="landing-step-num">2</span>
+          <div><h3>Recibe tu acceso</h3><p>Te enviamos el enlace para registrar tu negocio, crear tu enlace propio y definir tu contraseña.</p></div>
+        </li>
+        <li>
+          <span class="landing-step-num">3</span>
+          <div><h3>Configura tu equipo</h3><p>Invita a tus técnicos, define quién atiende y empieza a cargar tus servicios y clientes.</p></div>
+        </li>
+        <li>
+          <span class="landing-step-num">4</span>
+          <div><h3>Trabaja y controla tu taller</h3><p>Crea órdenes, recibe solicitudes Express, agenda trabajos, cierra servicios y revisa tus números.</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="landing-section landing-section-alt">
+    <div class="landing-wrap landing-security-grid">
+      <div>
+        <span class="landing-eyebrow">Hecha para talleres reales</span>
+        <h2>Más orden, menos improvisación</h2>
+        <p>Multimecánico 247 está diseñada para talleres mecánicos, electromecánicos, servicios a domicilio y equipos pequeños que necesitan ordenar su día sin instalar sistemas complicados.</p>
+        <p>Es una aplicación web instalable: se abre desde el navegador y se puede agregar a la pantalla de inicio del celular como una app. No necesitas comprar servidores ni configurar equipos.</p>
+      </div>
+      <ul class="landing-benefit-list">
+        <li><strong>Seguridad por negocio:</strong> cada taller ve solo sus órdenes, clientes y finanzas.</li>
+        <li><strong>Sin papeles sueltos:</strong> historial, notas y fotos quedan guardados en la orden.</li>
+        <li><strong>Para todo el equipo:</strong> el dueño, el operador y los técnicos trabajan conectados.</li>
+        <li><strong>Atención más rápida:</strong> avisos, WhatsApp y seguimiento automático para tus clientes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="landing-section" id="preguntas">
+    <div class="landing-wrap landing-faq-wrap">
+      <div class="landing-section-head">
+        <span class="landing-eyebrow">Preguntas frecuentes</span>
+        <h2>Lo que necesitas saber antes de entrar</h2>
+      </div>
+      <details class="landing-faq">
+        <summary>¿Qué es Multimecánico 247?</summary>
+        <p>Es una aplicación de gestión para talleres mecánicos y servicios automotrices. Sirve para administrar órdenes de trabajo, agenda, técnicos, clientes, vehículos, fotos, cierres, finanzas y solicitudes de servicio desde un solo lugar.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Cómo consigo una cuenta?</summary>
+        <p>El acceso es solo por invitación. Primero envía la solicitud de unión con los datos de tu taller; luego recibirás un enlace para registrar tu negocio y crear tu contraseña.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Puedo usarla desde el celular?</summary>
+        <p>Sí. Funciona en el navegador de cualquier celular, tablet o computador y se puede instalar en la pantalla de inicio para abrirla como una aplicación.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Sirve para un taller con varios técnicos?</summary>
+        <p>Sí. Puedes invitar a tu equipo, asignar órdenes de forma automática o manual y dar a cada técnico su propia app con sus trabajos, agenda y ganancias.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Mis clientes pueden pedir un servicio en línea?</summary>
+        <p>Sí. Cada negocio tiene un enlace de Orden Express para que el cliente solicite un servicio con fotos y ubicación, además de un seguimiento en línea con patente o código.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Los datos de mi taller son privados?</summary>
+        <p>Sí. La información de cada negocio está separada por cuenta y las rutas internas solo se muestran a usuarios con sesión iniciada. Las fotos de las órdenes se sirven únicamente con autorización.</p>
+      </details>
+      <details class="landing-faq">
+        <summary>¿Cómo conozco las condiciones para mi taller?</summary>
+        <p>Las condiciones de acceso se conversan al solicitar la invitación. Déjanos tus datos y te contactamos para explicarte cómo funciona la aplicación para tu caso.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="landing-cta">
+    <div class="landing-wrap landing-cta-inner">
+      <div>
+        <h2>¿Tienes un taller mecánico en Santiago?</h2>
+        <p>Solicita tu invitación y empieza a ordenar tus órdenes, tu equipo y tus clientes con Multimecánico 247.</p>
+      </div>
+      <div class="landing-cta-actions">
+        <a class="landing-btn landing-btn-light" href="https://ensantiago.mecanico247.com/unirse/" target="_blank" rel="noopener">Pedir invitación</a>
+        <a class="landing-btn landing-btn-outline" href="#acceso">Ya tengo cuenta</a>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="landing-footer">
+  <div class="landing-wrap landing-footer-inner">
+    <p><strong>Multimecánico 247</strong> · Aplicación de gestión para talleres mecánicos en Chile.</p>
+    <nav aria-label="Enlaces del sitio">
+      <a href="https://ensantiago.mecanico247.com/" target="_blank" rel="noopener">Mecánico247 En Santiago</a>
+      <a href="https://ensantiago.mecanico247.com/unirse/" target="_blank" rel="noopener">Solicitar invitación</a>
+      <a href="/solicitud/">Solicitud Express</a>
+      <a href="/seguimiento/">Seguimiento</a>
+    </nav>
+  </div>
+</footer>
 <script type="module" src="/static/login.js"></script>
 </body>
 </html>
