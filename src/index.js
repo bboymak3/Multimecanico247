@@ -16,6 +16,7 @@ import * as agenda from './routes/agenda.js';
 import * as publico from './routes/publico.js';
 import * as solicitudes from './routes/solicitudes.js';
 import { servirEstatico } from './lib/estaticos.js';
+import { guardarContexto } from './lib/fondo.js';
 
 // Tabla de rutas de la API: [método, patrón, función]. Los :parámetros se pasan en orden.
 const RUTAS = [
@@ -245,7 +246,8 @@ async function paginas(request, env, ruta) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    guardarContexto(request, ctx);
     const ruta = new URL(request.url).pathname;
     try {
       const r = ruta.startsWith('/api/') ? await api(request, env, ruta) : await paginas(request, env, ruta);

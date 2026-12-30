@@ -9,6 +9,8 @@ import { coordenadas } from '../lib/servicio.js';
 import { notificarNuevaSolicitud } from '../lib/push.js';
 import { expirarVencidas } from './solicitudes.js';
 import { registrarLeadCompleto } from '../lib/leads.js';
+import { enFondo } from '../lib/fondo.js';
+import { sha256 } from '../lib/crypto.js';
 
 const LIMITE_IP_HORA = 10;
 const LIMITE_TEL_HORA = 3;
@@ -144,7 +146,7 @@ export async function crear(request, env) {
 
   const origen = new URL(request.url).origin;
   // Registro opcional en directorio (descuento/cliente) y webhook externo; no bloquea.
-  registrarLeadCompleto(env, {
+  enFondo(request, registrarLeadCompleto(env, {
     fuente: 'directorio_global',
     tipo: 'solicitud_express_app',
     nombre: datos.nombre || null,
@@ -157,7 +159,7 @@ export async function crear(request, env) {
     comuna: datos.comuna,
     problema: datos.problema || null,
     codigo_solicitud: s.codigo,
-  }).catch(() => {});
+  }));
 
   return json({
     ok: true,
@@ -165,6 +167,25 @@ export async function crear(request, env) {
     notificados,
     seguimiento: `${origen}/seguimiento/?codigo=${encodeURIComponent(s.codigo)}`,
   }, 201, cabecerasCors(request, env) || {});
+}
+
+const DIAS_PATENTE = 30;
+const LIMITE_CONSULTAS_HORA = 20;
+
+// Límite de consultas del seguimiento: 20 patentes o códigos distintos por conexión cada hora.
+// Repetir la misma consulta (la página se actualiza sola cada 30 segundos) no cuenta.
+async function limiteSeguimiento(env, ip, dato) {
+  const desde = new Date(Date.now() - 3600000).toISOString();
+  const huella = (await sha256(`seguimiento:${dato}`)).slice(0, 32);
+  const r = await env.DB.prepare(
+    `SELECT COUNT(DISTINCT detalle) AS distintas, SUM(CASE WHEN detalle = ? THEN 1 ELSE 0 END) AS esta
+       FROM gp_auditoria WHERE accion = 'seguimiento.publico' AND ip = ? AND creado_en > ?`
+  ).bind(huella, ip, desde).first();
+  if (r && r.esta) return;
+  if (r && r.distintas >= LIMITE_CONSULTAS_HORA) {
+    throw new HttpError(429, 'Hiciste muchas consultas seguidas. Espera un rato e intenta de nuevo.');
+  }
+  await env.DB.prepare("INSERT INTO gp_auditoria (accion, detalle, ip) VALUES ('seguimiento.publico', ?, ?)").bind(huella, ip).run();
 }
 
 // GET /api/v1/publico/seguimiento?codigo=SOL-XXXX | ?patente=ABCD12
@@ -176,14 +197,17 @@ export async function seguimiento(request, env) {
   const codigo = p.get('codigo') ? validar.texto(p.get('codigo'), 'el código', { min: 6, max: 20 }) : null;
   const patente = p.get('patente') ? validar.patente(p.get('patente')) : null;
   if (!codigo && !patente) throw new HttpError(400, 'Escribe tu patente o tu código de seguimiento.');
+  await limiteSeguimiento(env, ipDe(request), codigo || patente);
 
+  // Por patente solo se ven las solicitudes de los últimos 30 días; con el código, cualquiera.
+  const desde = new Date(Date.now() - DIAS_PATENTE * 86400000).toISOString();
   const s = await env.DB.prepare(`
     SELECT s.id, s.codigo, s.estado, s.comuna, s.tipo_servicio, s.urgencia, s.creado_en, s.aceptada_en,
            s.negocio_id, s.orden_id
       FROM gp_solicitudes s
-     WHERE ${codigo ? 's.codigo = ?' : 's.patente = ?'}
+     WHERE ${codigo ? 's.codigo = ?' : 's.patente = ? AND s.creado_en > ?'}
      ORDER BY s.id DESC LIMIT 1`
-  ).bind(codigo || patente).first();
+  ).bind(...(codigo ? [codigo] : [patente, desde])).first();
   if (!s) throw new HttpError(404, 'No encontramos solicitudes con ese dato. Revisa la patente o el código.');
 
   let orden = null;
@@ -195,7 +219,8 @@ export async function seguimiento(request, env) {
         FROM gp_ordenes o JOIN gp_negocios n ON n.id = o.negocio_id
        WHERE o.id = ?`
     ).bind(s.orden_id).first();
-    if (orden) orden.tecnico = orden.tecnico ? orden.tecnico.split(' ')[0] : null;
+    // El nombre del técnico solo se muestra a quien tiene el código; con la patente, que cualquiera puede ver, no.
+    if (orden) orden.tecnico = codigo && orden.tecnico ? orden.tecnico.split(' ')[0] : null;
   }
 
   return json({

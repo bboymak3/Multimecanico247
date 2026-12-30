@@ -158,7 +158,8 @@ document.getElementById('wa-elegir')?.addEventListener('change', function(e) {
   set2('wa-negocio', n.nombre || '');
   set2('wa-tecnico', (n.dueno || '').split(' ')[0] || n.dueno || '');
   set2('wa-usuario', n.dueno_telefono || n.telefono || (n.dueno_email || ''));
-  set2('wa-clave', n.dueno_telefono || n.telefono || '');
+  // La contraseña nunca se rellena con el celular: es fácil de adivinar. El dueño la elige con su link.
+  set2('wa-clave', '');
   set2('wa-slug', n.slug || '');
   set2('wa-telefono', (n.whatsapp || n.telefono || '').replace(/\D/g,''));
 });
@@ -173,7 +174,7 @@ formWaCred?.addEventListener('submit', (e) => {
   const usuario = v('wa-usuario');
   const clave = v('wa-clave');
   const slug = v('wa-slug').replace(/^\/+|\/+$/g,'');
-  const tel = v('wa-telefono').replace(/D/g,'');
+  const tel = v('wa-telefono').replace(/\D/g,'');
   if (!negocio || !slug || !tel) { alert('Falta nombre del taller, slug o WhatsApp destino.'); return; }
   const base = 'https://app.mecanico247.com';
   const panel = base + '/n/' + encodeURIComponent(slug) + '/';
@@ -182,7 +183,7 @@ formWaCred?.addEventListener('submit', (e) => {
     'Este es el nuevo sistema creado para *' + negocio + '*.' + '\n\n' +
     '*Acceso al panel:* ' + panel + '\n' +
     '*Usuario:* ' + (usuario || '(tu usuario)') + '\n' +
-    '*Contrasena:* ' + (clave || '(la que definas)') + '\n\n' +
+    (clave ? '*Contraseña:* ' + clave + '\n' + 'Cámbiala apenas entres.' + '\n\n' : 'Para elegir tu contraseña te mando aparte un link de un solo uso.' + '\n\n') +
     '*Tu link de Orden Express (para clientes):* ' + express + '\n\n' +
     'Cualquier duda te ayudo.';
   window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');

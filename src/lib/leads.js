@@ -49,7 +49,8 @@ export async function registrarClienteDirectorio(env, datos) {
         nombre,
         apellido,
         telefono,
-        acepta_promos: true,
+        // Solo si el cliente lo aceptó de forma explícita; los formularios de hoy no lo preguntan.
+        acepta_promos: datos.acepta_promos === true,
         sitio_web: '',
       }),
     });

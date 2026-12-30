@@ -496,3 +496,7 @@ h3 { color: #48484a; }
   .landing-hero-actions .landing-btn { flex: 1 1 160px; }
   .landing-footer-inner { align-items: flex-start; flex-direction: column; }
 }
+
+.cabecera-colapsable { cursor: pointer; }
+.form-separado { margin-bottom: 18px; }
+.acciones-fila { display: flex; gap: 10px; flex-wrap: wrap; }

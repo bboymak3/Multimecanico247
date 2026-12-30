@@ -8,6 +8,7 @@ import { insertarOrden, tecnicoUnico } from './ordenes.js';
 import { coordenadas } from '../lib/servicio.js';
 import { obtenerOCrearCliente } from './clientes.js';
 import { registrarLeadCompleto } from '../lib/leads.js';
+import { enFondo } from '../lib/fondo.js';
 
 export const TIPOS_FOTO = ['frontal', 'trasera', 'izquierda', 'derecha', 'tablero', 'otra'];
 const MAX_FOTOS = 8;
@@ -85,7 +86,10 @@ export async function crear(request, env, slug) {
   const comuna = validar.texto(campo('comuna'), 'la comuna', { max: 60 });
   const nombre = validar.texto(campo('nombre'), 'tu nombre', { min: 2, max: 80, opcional: true });
   const email = validar.email(campo('email'), 'tu email', { opcional: true });
-  const problema = validar.texto(campo('problema'), 'el problema', { max: 2000, opcional: true });
+  const problemaCliente = validar.texto(campo('problema'), 'el problema', { max: 2000, opcional: true });
+  // El servicio que el cliente eligió en la lista queda al inicio del problema, para que el taller lo vea.
+  const servicio = validar.texto(campo('tipo_servicio'), 'el tipo de servicio', { max: 120, opcional: true });
+  const problema = [servicio, problemaCliente].filter(Boolean).join(': ') || null;
   const fecha = validar.fechaHora(campo('fecha_deseada'), 'la fecha deseada');
   // Ubicación opcional: solo si el cliente tocó "Compartir mi ubicación".
   const ubicacion = coordenadas(campo('lat'), campo('lng'));
@@ -163,7 +167,7 @@ export async function crear(request, env, slug) {
 
   const origen = new URL(request.url).origin;
   // Registro opcional en directorio (descuento/cliente) y webhook externo; no bloquea.
-  registrarLeadCompleto(env, {
+  enFondo(request, registrarLeadCompleto(env, {
     fuente: 'orden_express_negocio',
     tipo: 'orden_express_link',
     negocio_slug: negocio.slug,
@@ -177,7 +181,7 @@ export async function crear(request, env, slug) {
     comuna,
     problema,
     orden_numero: orden.numero,
-  }).catch(() => {});
+  }));
 
   return json({
     ok: true,

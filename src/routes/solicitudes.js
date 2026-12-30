@@ -10,6 +10,7 @@ import { exigirSesion } from '../lib/auth.js';
 import { insertarOrden, tecnicoUnico } from './ordenes.js';
 import { obtenerOCrearCliente, PERSONAL } from './clientes.js';
 import { notificarTomada, clavesVapid } from '../lib/push.js';
+import { enFondo } from '../lib/fondo.js';
 
 // Vence las solicitudes que nadie aceptó a tiempo. Se llama al consultarlas
 // (app de técnicos, seguimiento del cliente, aceptar y el cron): sin depender de
@@ -123,8 +124,7 @@ export async function aceptar(request, env, id) {
     ]);
 
     // Aviso al resto: la solicitud ya tiene dueño, para que nadie intente en vano.
-    notificarTomada(env, s0, s.usuario.id, s.negocio.nombre)
-      .catch((e) => console.error('No se pudo avisar a los demás:', e && e.message));
+    enFondo(request, notificarTomada(env, s0, s.usuario.id, s.negocio.nombre));
 
     return json({
       ok: true,
