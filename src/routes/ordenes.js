@@ -74,7 +74,7 @@ const SELECT_ORDEN = `
          o.completada_en, o.monto_repuestos, o.monto_domicilio, o.monto_base, o.pago_detalle,
          o.tipo_servicio, o.lat, o.lng, o.ubicacion_origen, o.ubicacion_en,
          (SELECT lo.liquidacion_id FROM gp_liquidacion_ordenes lo WHERE lo.orden_id = o.id AND lo.activa = 1) AS liquidacion_id,
-         (SELECT se.codigo FROM gp_solicitudes_express se WHERE se.orden_id = o.id LIMIT 1) AS solicitud_codigo,
+         (SELECT se.codigo FROM gp_solicitudes se WHERE se.orden_id = o.id LIMIT 1) AS solicitud_codigo,
          c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
          v.patente, v.marca, v.modelo, v.anio,
          u.nombre AS tecnico_nombre, u.telefono AS tecnico_telefono
