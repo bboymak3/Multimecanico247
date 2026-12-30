@@ -55,7 +55,7 @@ const btnLlamarGrua = document.getElementById('btn-llamar-grua');
 function esServicioDeGrua(valor) {
   const v = String(valor || '').toLowerCase();
   if (v === 'no da partida' || v === 'batería y partida' || v === 'bateria y partida') return true;
-  return v.includes('grúa') || v.includes('grua') || v === 'asistencia en ruta';
+  return v.includes('grúa') || v.includes('grua');
 }
 function abrirGruaSiCorresponde() {
   if (!esServicioDeGrua(tipoSel?.value)) return;
