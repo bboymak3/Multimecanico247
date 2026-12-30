@@ -47,21 +47,29 @@ form.addEventListener('submit', async (e) => {
 });
 
 
-// Grúa: si el cliente indica que no da partida / batería, ofrecer contacto directo.
+// Grúa: si el cliente indica que no da partida, batería o un servicio de grúa, ofrecer contacto directo.
 const tipoSel = document.getElementById('s-tipo');
 const modalGrua = document.getElementById('modal-grua');
 const cerrarGrua = document.getElementById('cerrar-grua');
+const btnLlamarGrua = document.getElementById('btn-llamar-grua');
+function esServicioDeGrua(valor) {
+  const v = String(valor || '').toLowerCase();
+  if (v === 'no da partida' || v === 'batería y partida' || v === 'bateria y partida') return true;
+  return v.includes('grúa') || v.includes('grua') || v === 'asistencia en ruta';
+}
 function abrirGruaSiCorresponde() {
-  const v = (tipoSel?.value || '').toLowerCase();
-  if (v.includes('no da partida') || v.includes('bater')) {
-    modalGrua?.classList.remove('oculto');
-    modalGrua?.setAttribute('aria-hidden', 'false');
-  }
+  if (!esServicioDeGrua(tipoSel?.value)) return;
+  modalGrua?.classList.remove('oculto');
+  modalGrua?.setAttribute('aria-hidden', 'false');
 }
 tipoSel?.addEventListener('change', abrirGruaSiCorresponde);
 cerrarGrua?.addEventListener('click', () => {
   modalGrua?.classList.add('oculto');
   modalGrua?.setAttribute('aria-hidden', 'true');
+});
+// Si llama a la grúa, el enlace tel: marca el número y el modal se cierra para que pueda seguir con la solicitud.
+btnLlamarGrua?.addEventListener('click', () => {
+  cerrarGrua?.click();
 });
 modalGrua?.addEventListener('click', (e) => {
   if (e.target === modalGrua) cerrarGrua?.click();

@@ -14,36 +14,36 @@
 <body>
 <header class="barra"><h1 id="titulo">Orden Express</h1></header>
 <main class="angosto">
-  <p id="no-disponible" class="tarjeta oculto">Este link no estÃ¡ disponible.</p>
+  <p id="no-disponible" class="tarjeta oculto">Este link no está disponible.</p>
 
   <form id="form-express" class="tarjeta oculto form-claro" novalidate>
     <h2>Pide tu servicio</h2>
     <p class="ayuda">Los campos con * son obligatorios. El texto gris dentro de cada casilla es solo un ejemplo.</p>
 
-    <h3>Tu vehÃ­culo</h3>
+    <h3>Tu vehículo</h3>
     <div class="fila">
       <div><label for="x-patente">Patente *</label><input id="x-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="Ej.: ABCD12" required></div>
-      <div><label for="x-anio">AÃ±o *</label><input id="x-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018" required></div>
+      <div><label for="x-anio">Año *</label><input id="x-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018" required></div>
     </div>
     <div class="fila">
       <div><label for="x-marca">Marca *</label><input id="x-marca" name="marca" maxlength="40" placeholder="Ej.: Toyota" required></div>
       <div><label for="x-modelo">Modelo *</label><input id="x-modelo" name="modelo" maxlength="60" placeholder="Ej.: Yaris" required></div>
     </div>
 
-    <h3>Â¿DÃ³nde estÃ¡ el vehÃ­culo?</h3>
-    <label for="x-direccion">DirecciÃ³n *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
-    <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" placeholder="Ej.: MaipÃº" required>
-    <div class="link-copia"><button type="button" id="x-ubicacion">Compartir mi ubicaciÃ³n (opcional)</button><span id="x-ubicacion-msg" class="ayuda"></span></div>
+    <h3>¿Dónde está el vehículo?</h3>
+    <label for="x-direccion">Dirección *</label><input id="x-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
+    <label for="x-comuna">Comuna *</label><input id="x-comuna" name="comuna" maxlength="60" placeholder="Ej.: Maipú" required>
+    <div class="link-copia"><button type="button" id="x-ubicacion">Compartir mi ubicación (opcional)</button><span id="x-ubicacion-msg" class="ayuda"></span></div>
     <input type="hidden" id="x-lat" name="lat"><input type="hidden" id="x-lng" name="lng">
 
     <h3>Tus datos</h3>
     <label for="x-telefono">Celular *</label><input id="x-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="Ej.: 9 1234 5678" required>
     <div class="fila">
-      <div><label for="x-nombre">Nombre</label><input id="x-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan PÃ©rez"></div>
+      <div><label for="x-nombre">Nombre</label><input id="x-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan Pérez"></div>
       <div><label for="x-email">Email</label><input id="x-email" name="email" type="email" autocomplete="email" placeholder="Ej.: juan@correo.cl"></div>
     </div>
 
-    <h3>Â¿QuÃ© necesitas?</h3>
+    <h3>¿Qué necesitas?</h3>
         <label for="x-tipo-servicio">Tipo de servicio</label>
     <select id="x-tipo-servicio" name="tipo_servicio">
       <option value="">Selecciona una opción (opcional)</option>
@@ -58,11 +58,11 @@
       <option value="Grúa / traslado">Grúa / traslado</option>
       <option value="Otro">Otro</option>
     </select>
-<label for="x-problema">CuÃ©ntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte, suena al frenar, cambio de aceiteâ€¦"></textarea>
+<label for="x-problema">Cuéntanos el problema o el servicio</label><textarea id="x-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte, suena al frenar, cambio de aceite…"></textarea>
     <label for="x-fecha">Fecha y hora que te acomoda</label><input id="x-fecha" name="fecha_deseada" type="datetime-local">
 
     <h3>Fotos (opcional)</h3>
-    <p class="ayuda">Si puedes, toma fotos alrededor del auto y del tablero. Ayudan al tÃ©cnico a llegar preparado.</p>
+    <p class="ayuda">Si puedes, toma fotos alrededor del auto y del tablero. Ayudan al técnico a llegar preparado.</p>
     <div class="fotos" id="slots"></div>
     <label for="x-otras" class="boton-archivo">+ Otras fotos</label>
     <input id="x-otras" type="file" accept="image/*" multiple class="oculto">
@@ -75,13 +75,13 @@
   </form>
 
   <section id="listo" class="tarjeta oculto">
-    <h2 id="listo-titulo">Â¡Pedido recibido!</h2>
+    <h2 id="listo-titulo">¡Pedido recibido!</h2>
     <p id="listo-texto"></p>
     <div class="acciones">
       <a id="listo-seguimiento" class="principal" href="/">Ver el estado de mi pedido</a>
       <a id="listo-wa" target="_blank" rel="noopener" class="oculto">Escribir por WhatsApp</a>
     </div>
-    <p class="ayuda">Guarda este link para revisar tu pedido mÃ¡s tarde.</p>
+    <p class="ayuda">Guarda este link para revisar tu pedido más tarde.</p>
   </section>
   <div id="modal-grua" class="modal oculto" aria-hidden="true">
     <div class="modal-caja tarjeta">

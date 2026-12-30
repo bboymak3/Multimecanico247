@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Solicitar servicio Â· MecÃ¡nico247</title>
+<title>Solicitar servicio · Mecánico247</title>
   <link rel="icon" href="/static/icones/icono-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/static/icones/icono-192.png">
   <link rel="stylesheet" href="/static/app.css">
@@ -16,44 +16,145 @@
 <main class="angosto">
   <form id="form-solicitud" class="tarjeta form-claro" novalidate>
     <h2>Pide tu servicio Express</h2>
-    <p class="ayuda">Tu pedido le llega en segundos a todos los tÃ©cnicos conectados. El primero que lo acepte se queda con el trabajo y verÃ¡s su nombre aquÃ­ mismo. Los campos con * son obligatorios.</p>
+    <p class="ayuda">Tu pedido le llega en segundos a todos los técnicos conectados. El primero que lo acepte se queda con el trabajo y verás su nombre aquí mismo. Los campos con * son obligatorios.</p>
 
-    <h3>Â¿QuÃ© necesitas?</h3>
+    <h3>¿Qué necesitas?</h3>
     <label for="s-tipo">Tipo de servicio *</label>
     <select id="s-tipo" name="tipo_servicio" required>
-      <option value="MecÃ¡nico a domicilio">MecÃ¡nico a domicilio</option>
-      <option value="ElectromecÃ¡nico">ElectromecÃ¡nico (elÃ©ctrico)</option>
-      <option value="GrÃºa">GrÃºa / traslado</option>
-      <option value="DiagnÃ³stico y scanner">DiagnÃ³stico y scanner</option>
-      <option value="Frenos y suspensiÃ³n">Frenos y suspensiÃ³n</option>
-      <option value="BaterÃ­a y partida">BaterÃ­a y partida</option>
-      <option value="No da partida">No da partida</option>
-      <option value="Aire acondicionado">Aire acondicionado</option>
+      <optgroup label="Mecánico automotriz">
+        <option value="Mecánico a domicilio">Mecánico a domicilio</option>
+        <option value="Mecánico 24 horas y de emergencia">Mecánico 24 horas y de emergencia</option>
+        <option value="Cambio y venta de aceites de motor">Cambio y venta de aceites de motor</option>
+        <option value="Frenos y suspensión">Frenos y suspensión</option>
+        <option value="Embrague y kit de distribución">Embrague y kit de distribución</option>
+        <option value="Tren delantero, dirección y suspensión">Tren delantero, dirección y suspensión</option>
+        <option value="Inspección mecánica y pre-compra">Inspección mecánica y pre-compra</option>
+        <option value="Mantención y mecánica liviana">Mantención y mecánica liviana</option>
+        <option value="Aire acondicionado">Aire acondicionado</option>
+        <option value="Servicio de revisión técnica">Servicio de revisión técnica</option>
+        <option value="Mecánica diésel">Mecánica diésel</option>
+        <option value="Transmisión y cajas de cambio">Transmisión y cajas de cambio</option>
+        <option value="Reparación de motor">Reparación de motor</option>
+        <option value="Compresión de motor">Compresión de motor</option>
+      </optgroup>
+      <optgroup label="Electromecánica y electricidad">
+        <option value="Electromecánico">Electromecánico (eléctrico)</option>
+        <option value="Electromecánico a domicilio">Electromecánico a domicilio</option>
+        <option value="Electricidad automotriz">Electricidad automotriz</option>
+        <option value="Taller eléctrico 24 horas">Taller eléctrico 24 horas</option>
+        <option value="Diagnóstico y scanner">Diagnóstico y scanner</option>
+        <option value="Alternador, batería y motor de arranque">Alternador, batería y motor de arranque</option>
+        <option value="Batería y partida">Batería y partida</option>
+        <option value="No da partida">No da partida</option>
+        <option value="Cierre centralizado y solenoides">Cierre centralizado y solenoides</option>
+        <option value="Alzavidrios eléctricos">Alzavidrios eléctricos</option>
+        <option value="Luces y ampolletas LED">Luces y ampolletas LED</option>
+        <option value="Radios y multimedia">Radios y multimedia</option>
+        <option value="Enchufes y puertos USB">Enchufes y puertos USB</option>
+        <option value="Detección de fugas de corriente">Detección de fugas de corriente</option>
+        <option value="Mantención de inyección electrónica">Mantención de inyección electrónica</option>
+        <option value="Diagnóstico de sensores ABS/ESP">Diagnóstico de sensores ABS/ESP</option>
+      </optgroup>
+      <optgroup label="Seguridad, accesorios y vidrios">
+        <option value="Alarmas para auto">Alarmas para auto</option>
+        <option value="Inmovilizadores">Inmovilizadores</option>
+        <option value="GPS para auto">GPS para auto</option>
+        <option value="GPS con corta corriente y rastreo de flotas">GPS con corta corriente y rastreo de flotas</option>
+        <option value="Cámaras de retroceso">Cámaras de retroceso</option>
+        <option value="Sensores de retroceso">Sensores de retroceso</option>
+        <option value="Láminas de seguridad">Láminas de seguridad</option>
+        <option value="Grabado de patentes en vidrios">Grabado de patentes en vidrios</option>
+        <option value="Espejos retrovisores">Espejos retrovisores</option>
+        <option value="Vidrios y parabrisas">Vidrios y parabrisas</option>
+        <option value="Instalaciones automotrices">Instalaciones automotrices</option>
+      </optgroup>
+      <optgroup label="Autolavado, detailing y estética">
+        <option value="Lavado de autos a mano">Lavado de autos a mano</option>
+        <option value="Lavado full interior y exterior">Lavado full interior y exterior</option>
+        <option value="Lavado de motor y chasis">Lavado de motor y chasis</option>
+        <option value="Limpieza de tapiz de auto">Limpieza de tapiz de auto</option>
+        <option value="Detailing automotriz">Detailing automotriz</option>
+        <option value="Descontaminado con clay bar">Descontaminado con clay bar</option>
+        <option value="Pulido de pintura">Pulido de pintura</option>
+        <option value="Lavado a vapor de autos">Lavado a vapor de autos</option>
+        <option value="Lavado en seco y ecológico">Lavado en seco y ecológico</option>
+        <option value="Lavado y encerado">Lavado y encerado</option>
+        <option value="Lavado de camiones, furgones y motos">Lavado de camiones, furgones y motos</option>
+        <option value="Polarizado de vidrios">Polarizado de vidrios</option>
+        <option value="Wrapping vehicular">Wrapping vehicular</option>
+        <option value="Desabolladura y pintura">Desabolladura y pintura</option>
+        <option value="Pulido de ópticos (focos delanteros)">Pulido de ópticos (focos delanteros)</option>
+        <option value="Sellado cerámico para autos">Sellado cerámico para autos</option>
+        <option value="Pintura de llantas y calipers">Pintura de llantas y calipers</option>
+        <option value="Estética interior del auto">Estética interior del auto</option>
+        <option value="Extracción de humedad y secado">Extracción de humedad y secado</option>
+        <option value="Pulido de vidrios">Pulido de vidrios</option>
+        <option value="Aspiración / aspirado interior">Aspiración / aspirado interior</option>
+        <option value="Limpieza de interiores">Limpieza de interiores</option>
+        <option value="Lavado ecológico">Lavado ecológico</option>
+        <option value="Lavado manual">Lavado manual</option>
+        <option value="Lavado exprés">Lavado exprés</option>
+        <option value="Encerado de automóviles">Encerado de automóviles</option>
+        <option value="Pulido">Pulido</option>
+        <option value="Eliminación de rayaduras">Eliminación de rayaduras</option>
+        <option value="Tratamiento con barra de arcilla">Tratamiento con barra de arcilla</option>
+        <option value="Limpieza de alfombras">Limpieza de alfombras</option>
+        <option value="Tintorería / tapicería">Tintorería / tapicería</option>
+        <option value="Limpieza de motor">Limpieza de motor</option>
+        <option value="Desinfección / sanitización">Desinfección / sanitización</option>
+        <option value="Servicio a domicilio">Servicio a domicilio</option>
+        <option value="Servicio dominical">Servicio dominical</option>
+        <option value="Detalle automotriz (detailing)">Detalle automotriz (detailing)</option>
+        <option value="Sellado cerámico de pintura">Sellado cerámico de pintura</option>
+        <option value="Wrapping y vinil personalizado">Wrapping y vinil personalizado</option>
+        <option value="Cambio/instalación de parabrisas">Cambio/instalación de parabrisas</option>
+        <option value="Pulido y restauración de focos">Pulido y restauración de focos</option>
+        <option value="Reparación y pulido de vidrios">Reparación y pulido de vidrios</option>
+        <option value="Láminas de seguridad certificadas">Láminas de seguridad certificadas</option>
+        <option value="Cambio de vidrios laterales y ventanillas">Cambio de vidrios laterales y ventanillas</option>
+        <option value="Cambio de parabrisas/lunetas">Cambio de parabrisas/lunetas</option>
+        <option value="Aire acondicionado: carga y sanitización">Aire acondicionado: carga y sanitización</option>
+        <option value="Pintura y personalización de llantas">Pintura y personalización de llantas</option>
+        <option value="Mecánica ligera y mantención preventiva">Mecánica ligera y mantención preventiva</option>
+        <option value="Paneles LED e iluminación automotriz">Paneles LED e iluminación automotriz</option>
+        <option value="Lavado de furgones/camiones/buses">Lavado de furgones/camiones/buses</option>
+      </optgroup>
+      <optgroup label="Tapizado">
+        <option value="Tapizado de volantes">Tapizado de volantes</option>
+      </optgroup>
+      <optgroup label="Grúas y asistencia en ruta">
+        <option value="Grúa">Grúa / traslado</option>
+        <option value="Grúas para autos">Grúas para autos</option>
+        <option value="Grúas para motos">Grúas para motos</option>
+        <option value="Grúas para camionetas">Grúas para camionetas</option>
+        <option value="Grúas para maquinaria liviana">Grúas para maquinaria liviana</option>
+        <option value="Asistencia en ruta">Asistencia en ruta</option>
+      </optgroup>
       <option value="Otro">Otro</option>
     </select>
-    <label class="chk"><input type="checkbox" id="s-urgencia" name="urgencia" value="1"> Es URGENTE (no parto, quedÃ© en la calle)</label>
-    <label for="s-problema">CuÃ©ntanos el problema</label>
-    <textarea id="s-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte en la maÃ±ana y suena un clic al girar la llaveâ€¦"></textarea>
+    <label class="chk"><input type="checkbox" id="s-urgencia" name="urgencia" value="1"> Es URGENTE (no parto, quedé en la calle)</label>
+    <label for="s-problema">Cuéntanos el problema</label>
+    <textarea id="s-problema" name="problema" rows="3" maxlength="2000" placeholder="Ej.: el auto no parte en la mañana y suena un clic al girar la llave…"></textarea>
 
-    <h3>Tu vehÃ­culo</h3>
+    <h3>Tu vehículo</h3>
     <div class="fila">
       <div><label for="s-patente">Patente *</label><input id="s-patente" name="patente" maxlength="10" autocapitalize="characters" placeholder="Ej.: ABCD12" required></div>
-      <div><label for="s-anio">AÃ±o</label><input id="s-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018"></div>
+      <div><label for="s-anio">Año</label><input id="s-anio" name="anio" inputmode="numeric" maxlength="4" placeholder="Ej.: 2018"></div>
     </div>
     <div class="fila">
       <div><label for="s-marca">Marca</label><input id="s-marca" name="marca" maxlength="40" placeholder="Ej.: Toyota"></div>
       <div><label for="s-modelo">Modelo</label><input id="s-modelo" name="modelo" maxlength="60" placeholder="Ej.: Yaris"></div>
     </div>
 
-    <h3>Â¿DÃ³nde estÃ¡ el vehÃ­culo?</h3>
-    <label for="s-direccion">DirecciÃ³n *</label><input id="s-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
-    <label for="s-comuna">Comuna *</label><input id="s-comuna" name="comuna" maxlength="60" placeholder="Ej.: MaipÃº" required>
-    <div class="link-copia"><button type="button" id="s-ubicacion">Compartir mi ubicaciÃ³n (opcional)</button><span id="s-ubicacion-msg" class="ayuda"></span></div>
+    <h3>¿Dónde está el vehículo?</h3>
+    <label for="s-direccion">Dirección *</label><input id="s-direccion" name="direccion" maxlength="160" autocomplete="street-address" placeholder="Ej.: Av. Pajaritos 1234" required>
+    <label for="s-comuna">Comuna *</label><input id="s-comuna" name="comuna" maxlength="60" placeholder="Ej.: Maipú" required>
+    <div class="link-copia"><button type="button" id="s-ubicacion">Compartir mi ubicación (opcional)</button><span id="s-ubicacion-msg" class="ayuda"></span></div>
     <input type="hidden" id="s-lat" name="lat"><input type="hidden" id="s-lng" name="lng">
 
     <h3>Tus datos</h3>
     <label for="s-telefono">Celular *</label><input id="s-telefono" name="telefono" inputmode="tel" autocomplete="tel" placeholder="Ej.: 9 1234 5678" required>
-    <label for="s-nombre">Nombre</label><input id="s-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan PÃ©rez">
+    <label for="s-nombre">Nombre</label><input id="s-nombre" name="nombre" maxlength="80" autocomplete="name" placeholder="Ej.: Juan Pérez">
 
     <div class="trampa" aria-hidden="true"><label for="s-sitio">No llenar</label><input id="s-sitio" name="sitio_web" tabindex="-1" autocomplete="off"></div>
     <button class="primario" type="submit" id="enviar">Enviar solicitud</button>
@@ -61,20 +162,20 @@
   </form>
 
   <section id="listo" class="tarjeta oculto">
-    <h2>Â¡Solicitud enviada!</h2>
+    <h2>¡Solicitud enviada!</h2>
     <p id="listo-texto"></p>
     <div class="acciones">
       <a id="listo-seguimiento" class="principal" href="/">Ver el estado de mi solicitud</a>
     </div>
-    <p class="ayuda">Guarda este link para revisar tu solicitud mÃ¡s tarde. TambiÃ©n puedes consultarla escribiendo tu patente en la pÃ¡gina de seguimiento.</p>
+    <p class="ayuda">Guarda este link para revisar tu solicitud más tarde. También puedes consultarla escribiendo tu patente en la página de seguimiento.</p>
   </section>
   <div id="modal-grua" class="modal oculto" aria-hidden="true">
     <div class="modal-caja tarjeta">
-      <h3>¿Quieres contactar a una grúa?</h3>
-      <p>Si tu vehículo no da partida o necesitas traslado, puedes llamar a nuestra grúa ahora.</p>
+      <h3>¿Necesitas una grúa ahora?</h3>
+      <p>Si tu vehículo no da partida o necesitas traslado, puedes llamar a Grúa Cortés ahora. Si prefieres, sigue con tu solicitud y te contactaremos.</p>
       <div class="acciones" style="display:flex;gap:10px;flex-wrap:wrap">
-        <a id="btn-llamar-grua" class="boton primario" href="tel:+56996144538">Llamar grúa (+56 9 9614 4538)</a>
-        <button type="button" id="cerrar-grua" class="boton">Seguir sin llamar</button>
+        <a id="btn-llamar-grua" class="boton primario" href="tel:+56996144538">Llamar a Grúa Cortés (+56 9 9614 4538)</a>
+        <button type="button" id="cerrar-grua" class="boton">Seguir con mi solicitud</button>
       </div>
     </div>
   </div>
